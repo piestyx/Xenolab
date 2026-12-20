@@ -7,6 +7,8 @@
 <p align="center"><strong>Flight manual &nbsp;·&nbsp; Kestrel 09 &nbsp;·&nbsp; v2.0</strong><br>
 A single-player, turn-based science game for Linux x86-64 &nbsp;·&nbsp; <a href="https://piestyx.dev/">piestyx.dev</a></p>
 
+<p align="center"><a href="https://piestyx.itch.io/xenolab"><strong>Download Xenolab for free on itch.io</strong></a></p>
+
 **17 July 1997.** Kestrel Nine has come down on the ice. The air scrubber is dead.
 The thing growing in the glass is the only reason you’re still breathing.
 
@@ -23,17 +25,19 @@ and thirty actions. I’d spend the first one checking the autopilot’s work.
 
 ## Start playing
 
-Open a terminal in the Xenolab folder. If you have the executable, run
-`./xenolab`. If you’ve downloaded the source, you’ll need GNU Make and GNU
-binutils (`as` and `ld`).
+Unzip the Linux download into a folder you can write to. Open a terminal
+in that folder and run `./xenolab`.
+
+To build from source, you’ll need GNU Make and GNU binutils (`as` and `ld`).
+Run these commands in the Xenolab folder.
 
 ```sh
 make
 ./xenolab
 ```
 
-Use a writable folder so the flight recorder can save your game. You’ll need
-a local X11 or XWayland session. If the window is too big or too small,
+The flight recorder saves your game in the folder you launch it from.
+You’ll need a local X11 or XWayland session. If the window is too big or too small,
 try `XENOLAB_SCALE=2 ./xenolab` for 1280 × 720.
 
 **U** switches sound on or off. You can also click the sound indicator
