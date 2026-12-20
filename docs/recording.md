@@ -1,4 +1,4 @@
-[Xenolab v1.1 · Flight manual](../README.md) / [Inside Xenolab](README.md)
+[Xenolab v1.2 · Flight manual](../README.md) / [Inside Xenolab](README.md)
 
 # The flight recorder
 
@@ -17,7 +17,7 @@ in progress, it copies the verified history to a new `xeno-*.xlog` in
 your current directory and prints the name to standard error. You can
 open the original again to try a different rescue.
 
-A finished flight opens on its report. Review it with **B** and **T** or
+A finished flight opens on its report. Review it with **Y**, **B** and **T** or
 press **R** to retry the seed or the rescue handover. Reviewing a completed flight creates
 no new file until you start another flight.
 
@@ -25,9 +25,10 @@ no new file until you start another flight.
 
 Each time you visit the deck, Xenolab looks in the working directory for
 regular files named `xeno-` followed by 16 lower-case hexadecimal digits
-and `.xlog`. The [file list](../src/catalog.inc) skips symbolic links. It
-selects up to 64 recent candidates by header, length and modification time,
-then verifies them by replay. The first eight digits of the filename appear
+and `.xlog`. The [file list](../src/catalog.inc) skips symbolic links and
+checks headers and lengths before replay. The 64 newest candidates by
+modification time are eligible for Flight Records. Older files still go
+through replay for the journal. The first eight digits of the filename appear
 beside each row. A file that fails verification stays on disk and off the
 list. Use `--replay` to check it yourself.
 
@@ -41,6 +42,39 @@ move creates a new recording with the verified history and your new move.
 The six lights come from successful rescues, including older recordings
 outside the list. There’s no separate progress file. Keep the recordings
 if you move your game to a new folder.
+
+### What the journal keeps
+
+The [journal](../src/journal.inc) reads completed flights, including
+v1.0 and v1.1 recordings. The lab identifies an ecology on the final
+report, so an unfinished file never gives its ecology away. A rescue
+includes the experiments the crew ran before the handover.
+
+For each treatment in each ecology, take the step-six readings in B
+and subtract those in A. Add the absolute gaps in plant, bacteria and
+toxin. The journal keeps the three signed gaps from the slide with
+the highest total, along with its seed. Ties favour the lower seed,
+then the larger signed gaps in display order. A row describes one
+experiment. I’d be wary of assuming every tank will behave that way.
+
+Practice uses the seed of the win that spent the fewest actions, including
+any actions the crew spent. With no wins yet, it uses the flight with the
+most slides. Ties favour the lower seed. You always start at impact.
+Copying a file twice can’t unlock another ecology or inflate a score.
+
+### Daily records
+
+The [calendar](../src/calendar.inc) uses UTC and encodes the date as
+`YYYYMMDD`. It refreshes on a visit to the deck. The featured treatment
+is high UV, nutrient or cut fungus at index `(seed // 3) % 3`, counting
+from zero. For the seven dates on the calendar, a win in any recording
+on that seed counts towards your best action total. A win in 20 actions
+or fewer with the featured experiment published earns the star.
+
+The flight stays playable by seed after it leaves the calendar. A daily
+flight, practice attempt and ordinary expedition all use the same rules
+and file format. The calendar checks the seed. The simulation never
+consults the date.
 
 ## Run an experiment without a window
 
@@ -128,7 +162,7 @@ number and the resulting 64-bit hash.
 
 | Identifier | What it means |
 | --- | --- |
-| `XLAB01R2` | Ordinary expeditions, including First Flight and v1.0 recordings. The lesson prompts stay out of the file. |
+| `XLAB01R2` | Expeditions, First Flight, daily and practice flights, including older v1.0 and v1.1 expeditions. Prompts stay out of the file. |
 | `XLAB01M1` to `XLAB01M6` | A rescue, starting at the crash. The seed and first operations must match the [crew’s flight](../src/rescue.inc). The usual state checks cover every event, including the crew’s. |
 
 That distinction matters on flight 18. The bundled `second-chance.xlog`
@@ -196,6 +230,6 @@ standard output after the final draws. It draws at least once.
 `--drive SEED KEYS GAP FILE` records one flight with the requested number
 of draws after each key. It refuses a restart. Both draw counts accept
 0–10,000. The two example recordings above should be byte-for-byte identical.
-Both commands accept `m1` through `m6` in place of the seed. For example,
+Both commands accept `daily` or `m1` through `m6` in place of the seed. For example,
 `./xenolab --frame m4 'z' 12 > build/tape.bgrx` shows the fourth crew’s tape.
 `--run` always takes a numeric seed and starts at impact.

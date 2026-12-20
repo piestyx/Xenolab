@@ -3,6 +3,9 @@
 # caption links an existing on-screen label or control to its shortcut.
 .section .rodata
 .macro tab view,key,x,y,w,h,caption=""
+    .if (\w>255)||(\h>255)
+        .error "pointer hit area too large"
+    .endif
     .short \x,\y
     .byte \w,\h,\view,\key,.Lend\@-.Ltext\@-1
 .Ltext\@: .asciz "\caption"
@@ -46,6 +49,8 @@ pointer_tabs:
     tab ENDING,'t',441,225,122,19
     tab ENDING,'r',336,245,104,19
     tab ENDING,'n',441,245,88,19
+    tab ENDING,'y',336,295,151,16
+    tab ENDING,'y',487,295,132,16
 pointer_end:
 .purgem tab
 .text

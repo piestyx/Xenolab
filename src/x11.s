@@ -112,7 +112,10 @@ pid: .long 0
 icon_win: .long 0
 icon_atom: .long 0,6,32,2+32*32
     .long 32,32
+    .pushsection .rodata
     .include "src/icon.inc"
+    .popsection
+after_icon:
 
     .byte 53,24                    # CreatePixmap
     .short 4
@@ -690,7 +693,28 @@ x11_run:
     mov eax,39                     # getpid
     syscall
     mov [pid],eax
-    tx create,create_end-create
+    # Reuse the server setup buffer after the last atom reply. The packed
+    # flower expands directly into the outgoing request, once per window.
+    mov edi,offset reply
+    mov esi,offset create
+    mov ecx,after_icon-create
+    rep movsb
+    mov esi,offset .Licon
+    mov ecx,512
+1:  movzx edx,byte ptr [rsi]
+    inc esi
+    mov eax,edx
+    and eax,15
+    mov eax,.Lpalette[rax*4]
+    stosd
+    shr edx,4
+    mov eax,.Lpalette[rdx*4]
+    stosd
+    loop 1b
+    mov esi,offset after_icon
+    mov ecx,create_end-after_icon
+    rep movsb
+    tx reply,create_end-create+4096
     call ui_ready
 
     # Pace complete swaps on a monotonic deadline, servicing queued input

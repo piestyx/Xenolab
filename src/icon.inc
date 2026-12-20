@@ -1,5 +1,5 @@
 # The 32 x 32 plant from docs/assets/xenolab.svg, in X11 ARGB order.
-# Expand the palette at assembly time so the window needs no asset files.
+# Store two palette indices per byte. X11 receives all 1,024 ARGB words.
 .equ .Lpixel0, 0x00000000
 .equ .Lpixel1, 0xff563d70
 .equ .Lpixel2, 0xffbc5488
@@ -14,9 +14,19 @@
 .equ .Lpixelb, 0xffb06468
 .equ .Lpixelc, 0xff6a4158
 
-.macro pixels row
-    .irpc colour,\row
+.Lpalette:
+    .irp colour,0,1,2,3,4,5,6,7,8,9,a,b,c
         .long .Lpixel\colour
+    .endr
+.macro pixels row
+    .set .Lnibble,-1
+    .irpc colour,\row
+        .if .Lnibble < 0
+            .set .Lnibble,0x\colour
+        .else
+            .byte .Lnibble | (0x\colour << 4)
+            .set .Lnibble,-1
+        .endif
     .endr
 .endm
 .Licon:
@@ -52,7 +62,7 @@ pixels 0000000000aaaacccaa0000000000000
 pixels 0000000000000aaa0000000000000000
 pixels 0000000000000aaa0000000000000000
 pixels 00000000000000000000000000000000
-.if (. - .Licon) != 32*32*4
+.if (. - .Licon) != 32*32/2
     .error "Invalid window icon size"
 .endif
 .purgem pixels

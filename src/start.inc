@@ -1,9 +1,10 @@
 .section .rodata
 version:
-    .asciz "Xenolab v1.1\n"
+    .asciz "Xenolab v1.2\n"
 usage:
     .ascii "  ./xenolab                            open the flight deck on local X11\n"
     .ascii "  ./xenolab SEED                       play a seed, or m1..m6 for a rescue\n"
+    .ascii "  ./xenolab daily                      play today's UTC seed\n"
     .ascii "  ./xenolab --run SEED SCRIPT [FILE]   print events, optionally record\n"
     .ascii "  ./xenolab --replay FILE              verify recording\n"
     .ascii "  ./xenolab --open FILE                verify, resume or review on X11\n"

@@ -1,6 +1,6 @@
-# Recent flights in the working directory. The 64 newest plausible headers
-# are replayed, with filename order breaking timestamp ties. Verification
-# rebuilds game and replay_buf, so only refresh away from a live flight.
+# Replay each local recording once per refresh. The journal includes older
+# flights, while Flight Records keeps the 64 newest plausible headers.
+# Verification rebuilds game and replay_buf, so refresh only on the deck.
 .equ C_NAME,0                   # xeno-0123456789abcdef.xlog + NUL
 .equ C_CASE,27                  # byte, 0 for a regular flight
 .equ C_OUTCOME,28
@@ -26,7 +26,20 @@ cat_entries:    .skip 8192
 cat_sealed:     .skip C_LIMIT*C_LOG_SIZE
 .text
 
-# catalog_refresh() -> eax verified count. r15 points past the last candidate.
+# edi = open descriptor, preserved. ZF set for a regular file. Repeat this
+# check on the descriptor used for replay in case the directory changed.
+catalog_regular:
+    mov eax,5                    # fstat
+    mov esi,offset cat_stat
+    syscall
+    test eax,eax
+    js 1f
+    mov ax,[cat_stat+24]
+    and ax,0xf000
+    cmp ax,0x8000
+1:  ret
+
+# catalog_refresh() -> eax verified shelf count. r15 points past the last candidate.
 catalog_refresh:
     push rbx
     push r12
@@ -97,14 +110,7 @@ catalog_refresh:
     test eax,eax
     js .Lcat_next
     mov edi,eax
-    mov eax,5                    # fstat on the opened file
-    mov esi,offset cat_stat
-    syscall
-    test eax,eax
-    js .Lcat_skip
-    mov ax,[cat_stat+24]
-    and ax,0xf000
-    cmp ax,0x8000
+    call catalog_regular
     jne .Lcat_skip
 .Lcat_read:
     xor eax,eax
@@ -158,13 +164,6 @@ catalog_refresh:
     mov rsi,rbx
     mov ecx,27
     rep movsb
-    # While sorting, keep the untrusted mission digit alongside the name.
-    mov eax,-1
-    cmp byte ptr [cat_header+6],'M'
-    jne 1f
-    movzx eax,byte ptr [cat_header+7]
-    sub al,'0'
-1:  mov [r10+C_CASE],al
     mov [r10+C_SEC],rdx
     mov [r10+C_NSEC],r8d
     cmp r15d,offset catalog+C_LIMIT*64
@@ -172,17 +171,14 @@ catalog_refresh:
     add r15,64
     jmp .Lcat_next
 .Lcat_older:
-    # The row at r15 just fell outside Flight Records. A verified rescue
-    # still counts there, however many expeditions came after it.
-    movzx eax,byte ptr [r15+C_CASE]
-    cmp eax,6
-    ja .Lcat_next
-    bt [rescued],eax
-    jc .Lcat_next
+    # Each insertion into a full shelf displaces exactly one recording.
+    # Verify it now, before the next candidate reuses the overflow slot.
     mov rdi,r15
     call verify_file
     test eax,eax
     jnz .Lcat_next
+    mov edi,C_LIMIT              # no selectable Flight Records row
+    call journal_note
     call count_rescue
     jmp .Lcat_next
 .Lcat_skip:
@@ -196,6 +192,7 @@ catalog_refresh:
 
     # Compact in order. Rebuild each row's progress from verified events.
 .Lcat_verify:
+    xor ebx,ebx                  # index after compacting invalid rows
     mov r12d,offset catalog
     mov r13,r12
     mov r14d,offset cat_sealed
@@ -206,6 +203,8 @@ catalog_refresh:
     call verify_file
     test eax,eax
     jnz .Lcat_advance
+    mov edi,ebx
+    call journal_note
     call count_rescue
     mov rdi,r13
     mov rsi,r12
@@ -262,19 +261,15 @@ catalog_refresh:
     add r8,C_LOG_SIZE
     jmp .Lcat_check
 .Lcat_choose:
-    mov eax,r13d
-    sub eax,offset catalog
-    shr eax,6
-    mov [catalog_active],eax
+    mov [catalog_active],ebx
 .Lcat_store:
+    inc ebx
     add r13,64
 .Lcat_advance:
     add r12,64
     jmp .Lcat_flight
 .Lcat_return:
-    mov eax,r13d
-    sub eax,offset catalog
-    shr eax,6
+    mov eax,ebx
     mov [catalog_count],eax
     pop r15
     pop r14

@@ -1,4 +1,4 @@
-[Xenolab v1.1 · Flight manual](../README.md) / [Inside Xenolab](README.md)
+[Xenolab v1.2 · Flight manual](../README.md) / [Inside Xenolab](README.md)
 
 # Two flights and six rescues
 
@@ -68,6 +68,16 @@ six ticks. You can repeat that entire flight from the crash in one command.
 ```sh
 ./xenolab --run 18 '6 @0s6+0 p1 d g1a2 551 000000'
 ```
+
+Press **Y** on the report, or open the finished example with
+`./xenolab --open docs/flights/graft.xlog` and press **Y**.
+
+![Second Chance debrief with the graft at event five. The fungus gauge rose from 0 to 76.](debrief.png)
+
+The gold line marks the graft at event five. The fungus reading jumps
+from 0 to 76. The plant reading drops a point. I’d press **T** and move
+right through the next few events before deciding whether the graft helped.
+Press **Esc** and **B** to revisit the evidence on the original slide.
 
 ### Example recordings
 
@@ -176,6 +186,25 @@ The runs took 10–20 actions, with a median of 13. This tells me those
 measurements are enough to solve these 600 flights. It tells me
 very little about how often a new player will spot the pattern.
 
+## Is a research star always within reach?
+
+I used a full year of dates for the [daily comparison](../tests/daily.py),
+21 December 2025 to 20 December 2026 inclusive. All nine combinations
+of target and featured treatment occur. Each strategy chooses live
+treatments using only the readings and credit values on the slides.
+
+| Strategy | Saved habitats | Stars |
+| --- | ---: | ---: |
+| Test and publish just the featured treatment | 81 | 76 |
+| Test the cut, lamp and feed, then publish all three | 365 | 364 |
+| Test all three, publish the featured result first and stop once four credits are available | 365 | 365 |
+
+On seed **20260824**, publishing every slide took 21 actions. Leaving
+one result in the notebook got the same habitat home on action 20.
+The extra publication cost power even though the tank stood still.
+This gives a working route on every date in the sample. I haven’t
+checked every possible date for a winning route.
+
 ## What the tests cover
 
 `make test` runs the world and rendering probes, plays eight keyboard
@@ -188,6 +217,14 @@ The [rescue tests](../tests/rescues.py) play all six calls at the same
 three drawing rates. Apart from the rescue marker, each recording must
 match a flight played from the crash. The tests also try each live action
 on its own on every call. Only False Dawn can be won that way.
+
+The [debrief checks](../tests/debrief.py) read the rendered numbers
+for thirteen different endings and compare them with the recorder.
+The [journal checks](../tests/journal.py) cover conflicting evidence,
+duplicates, older files, losses and all three shortwave messages. The
+calendar comparison covers the 146,097 days in a Gregorian cycle.
+The [daily score tests](../tests/calendar_flights.py) check the current
+week, the 20-action cutoff and what survives a restart.
 
 The [window tests](display.md#test-the-window) ran on Linux x86-64 under
 XWayland. They covered keyboard input, screenshots, a resumed rescue and

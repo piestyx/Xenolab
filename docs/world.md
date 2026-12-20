@@ -1,4 +1,4 @@
-[Xenolab v1.1 · Flight manual](../README.md) / [Inside Xenolab](README.md)
+[Xenolab v1.2 · Flight manual](../README.md) / [Inside Xenolab](README.md)
 
 # Inside the culture
 

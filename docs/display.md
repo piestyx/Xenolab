@@ -1,4 +1,4 @@
-[Xenolab v1.1 · Flight manual](../README.md) / [Inside Xenolab](README.md)
+[Xenolab v1.2 · Flight manual](../README.md) / [Inside Xenolab](README.md)
 
 # Setting up the display
 
@@ -75,7 +75,9 @@ At the end it requests a normal window close and checks the exit status.
 
 The [mouse tests](../tests/pointer.py) run in temporary folders under
 `build/`. They compare the recordings against scripted flights, including
-one that closes the game and comes back to finish a rescue. To capture the
+one that closes the game and comes back to finish a rescue. They also
+follow the debrief links, tune the journal receiver, start practice
+and launch a date from the daily calendar. To capture the
 deck yourself, leave off `--seed` and use a fresh working directory.
 
 ```sh

@@ -13,7 +13,9 @@ coach_key:
     jne 1f
     mov dword ptr [lesson],0
     jmp handled
-1:  cmp eax,ENDING
+1:  cmp dword ptr [lesson],3
+    je after_coach
+    cmp eax,ENDING
     jne 2f
     cmp edi,'f'
     jne after_coach
@@ -78,11 +80,24 @@ advice lesson_live,"06 / DO YOU TRUST THE CUT? THE LIVE TANK IS YOURS NOW.","SEL
 advice lesson_dose,"07 / WATCH TOXIN. TREATMENT 5 SPENDS A DOSE OF ANTIDOTE.","TRY HIGH UV FOR GROWTH. SPACE OR 0 WITH ENTER WAITS A TICK."
 advice lesson_hold,"HOLD / THE LAMPS SEE THROUGH THE SENSOR ERROR.","SCANS ALSO CHECK THE TARGET. THEY LEAVE THE TANK STILL."
 .purgem advice
+
+# A practice expedition keeps the field note in view. The second line
+# responds to the player's own observations. These are never input gates.
+pr_test:    .asciz "CHOOSE 1-8. S TESTS ON GLASS. CHECK THE LEAK."
+pr_pair:    .asciz "UP/DOWN COMPARES. P PUBLISHES EVEN A WRONG CALL."
+pr_hold:    .asciz "LAMP ON. 9 THEN ENTER CHECKS WITHOUT A TICK."
+pr_funds:   .asciz "OPEN B. D BUYS A DOSE. M REDUCES FUTURE LEAK."
+pr_paper:   .asciz "UNPUBLISHED SLIDE. OPEN B AND PUBLISH WITH P."
+pr_dose:    .asciz "TOXIN SLOWS GROWTH. 5 USES A DOSE. WATCH TOXIN."
+pr_delay:   .asciz "T SHOWS THE TREND. UV STAYS SET UNTIL CHANGED."
+pr_bay:     .asciz "SPEND CREDITS THIS FLIGHT. ESC RETURNS TO LAB."
 .text
 coach_draw:
     cmp dword ptr [lesson],0
     je .Lcoach_done
     mov eax,[page]
+    cmp dword ptr [lesson],3
+    je .Lpractice
     cmp eax,ENDING
     je .Lcoach_end
     cmp dword ptr [lesson],1
@@ -124,6 +139,53 @@ coach_draw:
     mov ecx,offset lesson_dose
     cmp dword ptr [tick],3
     ja .Lcoach_done
+    jmp .Lcoach_tape
+.Lpractice:
+    cmp dword ptr [outcome],0
+    jne .Lcoach_done
+    cmp dword ptr [saved_error],0
+    jne .Lcoach_done
+    mov ecx,offset pr_bay
+    cmp eax,BOOK
+    je .Lpractice_tip
+    mov ecx,offset pr_pair
+    cmp eax,TWIN
+    je .Lpractice_tip
+    cmp eax,LAB
+    jne .Lcoach_done
+    mov ecx,offset pr_hold
+    cmp dword ptr [hold],0
+    jne .Lpractice_tip
+    mov ecx,offset pr_test
+    mov edx,[nslides]
+    test edx,edx
+    jz .Lpractice_tip
+    mov ecx,offset pr_paper
+1:  dec edx
+    imul eax,edx,512
+    cmp dword ptr slides[rax+A_PUB],0
+    je .Lpractice_tip
+    test edx,edx
+    jnz 1b
+    mov ecx,offset pr_funds
+    cmp dword ptr [credits],2
+    jae .Lpractice_tip
+    mov ecx,offset pr_delay
+    cmp dword ptr [reading+16],15
+    jbe .Lpractice_tip
+    cmp dword ptr [doses],0
+    je .Lpractice_tip
+    mov ecx,offset pr_dose
+.Lpractice_tip:
+    push rcx
+    bar 78,5,355,20,WELL
+    mov eax,[kind]
+    small_label 84,6,GOLD,field_notes[rax*4]
+    pop rcx
+    label 84,17,WHITE,rcx
+    bar 380,6,50,17,RAIL
+    txt 387,11,MINT,"I HIDE"
+    ret
 .Lcoach_tape:
     push rbx
     mov ebx,ecx

@@ -4,7 +4,7 @@
 
 <h1 align="center">Xenolab</h1>
 
-<p align="center"><strong>Flight manual &nbsp;·&nbsp; Kestrel 09 &nbsp;·&nbsp; v1.1</strong><br>
+<p align="center"><strong>Flight manual &nbsp;·&nbsp; Kestrel 09 &nbsp;·&nbsp; v1.2</strong><br>
 A single-player, turn-based science game for Linux x86-64 &nbsp;·&nbsp; <a href="https://piestyx.dev/">piestyx.dev</a></p>
 
 **17 July 1997.** Kestrel Nine has come down on the ice. The air scrubber is dead.
@@ -19,7 +19,7 @@ I wanted to make a game where finding out you were wrong could be the best thing
 that happened to you. You’ve got three microscope slides, one dose of antidote
 and thirty actions. I’d spend the first one checking the autopilot’s work.
 
-[Start playing](#start-playing) · [Your first slide](#your-first-slide) · [Rescue calls](#rescue-calls) · [Controls](#controls) · [Save and resume](#save-and-resume) · [Inside the game](docs/README.md)
+[Start playing](#start-playing) · [Your first slide](#your-first-slide) · [Rescue calls](#rescue-calls) · [Daily flight](#daily-flight) · [Field journal](#field-journal) · [Controls](#controls) · [Save and resume](#save-and-resume) · [Inside the game](docs/README.md)
 
 ## Start playing
 
@@ -48,6 +48,10 @@ manual in the lab. **X** returns to the deck.
 Already know your way around? **R** picks up the [rescue calls](#rescue-calls).
 **N** lets you enter a seed or roll one at random. You can also go straight
 to a fresh tank with `./xenolab 42`.
+
+If you’ve already lost a few flights, **J · Field Journal** is where I’d
+go next. Pick an ecology and press **Enter** to try it again with notes
+from the lab. Your old recordings work too.
 
 ## Your first slide
 
@@ -106,6 +110,26 @@ through `./xenolab m6`.
 
 Each rescue lights one square on the flight deck. I’d go back and look
 at the ice once you’ve lit all six.
+
+## Daily flight
+
+Press **D** on the deck. Everyone gets the same crash for the same UTC
+date. The date *is* the seed. If you want to compare notes with someone,
+give them those eight digits. The game works offline.
+
+![Daily flight for 20 December 2026. The habitat was saved in 14 actions and the cut experiment earned a research star.](docs/daily.png)
+
+Your first job is still to save the habitat. For a **research star**,
+publish the experiment named on the card and win in **20 actions or fewer**.
+A wrong prediction counts as long as you publish. The little STAR counter
+under the microscope tracks the shorter deadline. You still have all 30
+actions to get home.
+
+Use **← →** or click a date under the glass to revisit the last seven
+days, including today. **D** returns to today and **Enter** launches.
+Try as many times as you like. The game remembers your quickest win
+and your star separately. You can also start today’s flight straight
+from a terminal with `./xenolab daily`.
 
 ## Getting home
 
@@ -187,6 +211,44 @@ save the plant?
 ./xenolab --open docs/flights/second-chance.xlog
 ```
 
+## After a flight
+
+Before you hit Retry, press **Y · Debrief**. I’d start at the gold line.
+It might mark the moment you lost a HOLD lamp, the graft that changed
+the culture or the last procedure the seal could take.
+
+The table shows what the instruments read immediately before and after
+that decision. Press **T** to visit it in the trace, or click another
+part of the graph. If you ran any experiments, **B** reopens the slide
+with the largest gap on the reading you predicted. **Esc** takes you back.
+
+My favourite question after a near miss is *did I actually need another
+tick?* If a lamp was already on, a scan could have checked the same tank
+again. **R** lets you try a different ending.
+
+## Field journal
+
+Press **X** for the deck, then **J**. Each finished flight identifies
+one of five ecologies. Power failures and broken seals count too.
+Choose a page with **1–5**, the arrows or a click.
+
+![The journal for flight 11. Feeding gave the treated plant ten more points than its control. Cutting left it six points behind.](docs/journal.png)
+
+I’d compare **Add nutrient** with **Cut fungus** here. The numbers
+are the differences you saw at step six, treated well minus control.
+Each row keeps the pair with the largest combined change in plant,
+bacteria and toxin. A dash means you haven’t recorded that test yet.
+Zero means you did the experiment and saw no difference on that channel.
+
+**Enter** starts a fresh attempt on the seed printed at the bottom.
+The field note stays with you and the prompts change as you play.
+You can ignore them or press **I** to hide them. All the controls work
+from the start.
+
+There’s another frequency in the journal. Press **V · Under the Ice**
+after identifying one, three and five ecologies. You don’t have to win a
+single flight to hear all three messages.
+
 ## Controls
 
 You can play with the keyboard or just the mouse. Click a treatment to
@@ -215,7 +277,8 @@ click **UP** or **DN** below the left well to change the reading.
 | **T** Trace | **← →** event, **0** jump to impact, **↑ ↓** reading, **1–8** treatment, **S** test the selected tick |
 | **V** Downlink | **← →** tune, **Esc** return |
 | **N** New flight | Type a decimal seed. **Backspace** edits, **C** clears, **R** suggests a seed, **Enter** launches |
-| Flight report | **R** retries the same seed or rescue immediately. **B**, **T** and **V** let you review the flight |
+| Flight report | **Y** opens the debrief. **R** retries the seed or rescue. **B**, **T** and **V** review the flight |
+| Flight deck | **C** continue, **F** lesson, **N** new seed, **R** rescues, **L** records, **D** daily flight, **J** journal |
 | General | **F1** or **?** opens the guide in the lab, **← →** turns pages, **Esc** goes back, **X** opens the deck, **Q** quits |
 
 ## Save and resume
@@ -228,18 +291,19 @@ Use **L · Flight Records** to choose for yourself. Click a row or use
 **↑ ↓**, then **Enter**. **← →** turns pages. You can still pick an
 earlier branch here after you’ve finished its rescue. A resumed flight
 creates a new file on your first accepted move. The original stays intact.
-Continuing the lesson puts you back in free play.
+Continuing a lesson or practice flight puts you back in free play.
 
-The deck lists up to 64 recent recordings. Keep the files with your wins
-to keep the rescue lights. For an older flight, a file a friend sent you
-or a v1.0 recording, use the filename directly.
+The deck lists up to 64 recent recordings. The journal, daily scores and
+rescue lights draw on **all** your local flight files. Keep them together
+if you move the game. To open an older recording, a file a friend sent you
+or one you’ve renamed, use the filename directly.
 
 ```sh
 ./xenolab --open xeno-0123456789abcdef.xlog
 ```
 
 With `--open`, an unfinished flight gets a new file as soon as the window
-opens. A completed flight opens on its report. Press **B** to inspect the slides
+opens. A completed flight opens on its report. Press **Y** for the debrief, **B** to inspect the slides
 or **T** to step through your decisions. If the console warns that recording
 has failed, you can keep playing but your progress may be lost.
 

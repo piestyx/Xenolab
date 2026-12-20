@@ -2,19 +2,22 @@ AS = as
 LD = ld
 ASFLAGS = --64 -march=generic64
 LDFLAGS = -static -x -z noexecstack --fatal-warnings
-VERSION = v1.1
+VERSION = v1.2
 PACKAGE = xenolab-$(VERSION)-linux-x86_64
 OBJ = build/main.o build/world.o build/specimen.o build/x11.o build/signal.o
 INCLUDES = src/engine.inc src/log.inc src/draw.inc src/ui.inc src/screens.inc src/radio.inc src/start.inc \
-           src/rescue.inc src/deck.inc src/coach.inc src/catalog.inc src/pointer.inc
+           src/rescue.inc src/deck.inc src/coach.inc src/catalog.inc src/pointer.inc \
+           src/journal.inc src/calendar.inc src/daily.inc src/receiver.inc src/echo.inc src/debrief.inc
 FLIGHTS = $(addprefix docs/flights/,42.xlog 18.xlog breach.xlog second-chance.xlog graft.xlog)
 MANUAL = docs/README.md docs/display.md docs/flight-tests.md docs/recording.md docs/world.md \
          docs/graft.png docs/habitat.png docs/slide-42.png docs/trace.png docs/twin-well.png \
-         docs/deck.png docs/rescues.png
+         docs/deck.png docs/rescues.png docs/daily.png docs/journal.png docs/debrief.png docs/under-ice.png
 ART = $(addprefix docs/assets/,xenolab.svg xenolab.png xenolab-dark.svg xenolab-dark.png xenolab-light.svg) \
       $(addprefix docs/large/,xenolab.png xenolab-dark.png xenolab-light.png xenolab-dark.jpg xenolab-light.jpg)
 SOURCES = $(OBJ:build/%.o=src/%.s) $(INCLUDES) src/icon.inc
-TESTS = tests/display.py tests/game.py tests/test_world.py tests/catalog.py tests/pointer.py tests/rescues.py tests/lens.s tests/world.s
+TESTS = tests/display.py tests/game.py tests/test_world.py tests/catalog.py tests/pointer.py tests/rescues.py \
+        tests/daily.py tests/calendar_flights.py tests/debrief.py tests/journal.py \
+        tests/lens.s tests/world.s tests/calendar.s
 
 .PHONY: all play test test-window clean check-elf balance sweep dist
 all: xenolab
@@ -43,22 +46,29 @@ check-elf: xenolab
 build/test_world: tests/world.s build/world.o
 	$(AS) $(ASFLAGS) -o build/test_world.o tests/world.s
 	$(LD) $(LDFLAGS) -o $@ build/test_world.o build/world.o
-build/test_lens: tests/lens.s build/specimen.o build/signal.o
+build/test_lens: tests/lens.s src/echo.inc build/specimen.o build/signal.o
 	$(AS) $(ASFLAGS) -o build/test_lens.o tests/lens.s
 	$(LD) $(LDFLAGS) -o $@ build/test_lens.o build/specimen.o build/signal.o
-test: xenolab check-elf build/test_world build/test_lens
+build/test_calendar: tests/calendar.s src/calendar.inc Makefile | build
+	$(AS) $(ASFLAGS) -o build/test_calendar.o tests/calendar.s
+	$(LD) $(LDFLAGS) -o $@ build/test_calendar.o
+test: xenolab check-elf build/test_world build/test_lens build/test_calendar
 	./build/test_lens
-	@echo "PASS  1000 microscope and 40 receiver boundary checks"
+	@echo "PASS  1000 microscope, 40 VHF and 1539 ice scene boundary checks"
 	python3 tests/test_world.py
 	python3 tests/game.py
 	python3 tests/rescues.py
 	python3 tests/catalog.py
+	python3 tests/debrief.py
+	python3 tests/journal.py
+	python3 tests/calendar_flights.py
 	@for flight in $(FLIGHTS); do ./xenolab --replay "$$flight" >/dev/null || exit 1; done
 	@echo "PASS  bundled flights"
 test-window: xenolab
 	python3 tests/pointer.py
 balance: xenolab
 	python3 tests/game.py --balance
+	python3 tests/daily.py
 sweep: build/test_world
 	python3 tests/test_world.py --sweep
 
@@ -70,5 +80,6 @@ dist: test
 		xenolab README.md Makefile $(MANUAL) $(ART) $(FLIGHTS) $(SOURCES) $(TESTS)
 	cd build && sha256sum $(PACKAGE).tar.gz > $(PACKAGE).tar.gz.sha256
 clean:
+	$(RM) build/test_calendar build/test_calendar.o
 	$(RM) $(OBJ) build/test_world build/test_world.o build/test_lens build/test_lens.o xenolab
 	$(RM) build/$(PACKAGE).tar.gz build/$(PACKAGE).tar.gz.sha256

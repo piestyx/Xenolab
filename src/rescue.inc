@@ -124,6 +124,16 @@ case_launch:
 
 # Argument shared by the window, frame dump and cadence driver.
 start_selection:
+    cmp byte ptr [rdi],'d'
+    jne 2f
+    cmp dword ptr [rdi],0x6c696164  # dail
+    jne syntax
+    cmp word ptr [rdi+4],'y'
+    jne syntax
+    call daily_calendar
+    mov edi,[days]
+    jmp ui_new
+2:
     cmp byte ptr [rdi],'m'
     jne 1f
     movzx eax,byte ptr [rdi+1]

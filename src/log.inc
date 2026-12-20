@@ -272,6 +272,11 @@ verify_file:
     test rax,rax
     js .Lmalformed
     mov edi,eax
+    cmp dword ptr [reopen],2
+    jne 1f
+    call catalog_regular
+    jne .Lread_failed
+1:
     xor ebp,ebp
 1:  xor eax,eax
     lea rsi,replay_buf[rbp]

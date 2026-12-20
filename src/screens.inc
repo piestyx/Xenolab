@@ -1,6 +1,6 @@
 # Read-only presentation data.
 .macro item s
-    .quad .Lit\@
+    .long .Lit\@
     .pushsection .rodata.str1.1,"aMS",@progbits,1
 .Lit\@: .asciz "\s"
     .popsection
@@ -8,6 +8,7 @@
 .section .rodata
 .balign 8
 views: .quad lab_view,pin_view,twin_view,book_view,graft_view,trace_view,guide_view,entry_view,end_view,radio_view,deck_view,calls_view,files_view
+    .quad journal_view,daily_view,debrief_view,echo_view
 alerts:
     item ""
     item "RUN SEALED. R RETRY OR N NEW SEED."
@@ -26,6 +27,7 @@ alerts:
     item "NO LIVE FLIGHT. TRY F FOR A GUIDED LANDING."
     item "RECORD CHANGED OR UNAVAILABLE. LIST REFRESHED."
     item "LOG FAILED. PRESS X AGAIN TO LEAVE WITHOUT SAVING."
+    item "FINISH A FLIGHT IN THIS ECOLOGY TO PRACTISE IT."
 titles:
     item "LIVE HABITAT"
     item "PIN PREDICTION"
@@ -40,6 +42,10 @@ titles:
     item "FLIGHT DECK"
     item "RESCUE CALLS"
     item "FLIGHT RECORDS"
+    item "FIELD JOURNAL"
+    item "DAILY FLIGHT"
+    item "FLIGHT DEBRIEF"
+    item "UNDER THE ICE"
 names:
     item "PLANT"
     item "BACTERIA"
@@ -142,7 +148,7 @@ buttons:
     button "N","NEW SEED"
     button "B","NOTEBOOK"
     button "T","TRACE"
-    button "?","GUIDE"
+    button "Y","DEBRIEF"
     button "<","PREVIOUS"
     button ">","NEXT"
     button "B","NOTEBOOK"
@@ -164,22 +170,42 @@ buttons:
     button "ENTER","OPEN"
     button ">","NEXT PAGE"
     button "ESC","DECK"
+    button "UP","PREVIOUS"
+    button "DN","NEXT"
+    button "ENTER","PRACTISE"
+    button "V","SIGNALS"
+    button "ESC","DECK"
+    button "<","OLDER"
+    button ">","NEWER"
+    button "ENTER","LAUNCH"
+    button "D","TODAY"
+    button "ESC","DECK"
+    button "T","EVENT"
+    button "B","SLIDE"
+    button "R","RETRY"
+    button "V","RADIO"
+    button "ESC","REPORT"
+    button "<","PREVIOUS"
+    button ">","NEXT"
+    button "ENTER","NEXT"
+    button "J","JOURNAL"
+    button "ESC","RETURN"
     # Sealed twin wells, notebook and trace, in review_rows order.
     button "R","REPLAY"
     button "T","TRACE"
     button "V","RADIO"
     button "B","NOTEBOOK"
-    button "ESC","REPORT"
+    button "ESC","BACK"
     button "ENTER","VIEW PAIR"
     button "<","PREVIOUS"
     button ">","NEXT"
     button "T","TRACE"
-    button "ESC","REPORT"
+    button "ESC","BACK"
     button "<","EARLIER"
     button ">","LATER"
     button "UP DN","CHANNEL"
     button "B","NOTEBOOK"
-    button "ESC","REPORT"
+    button "ESC","BACK"
 
 .text
 console:
@@ -219,18 +245,29 @@ console:
     mov eax,[page]
     cmp eax,LAB
     jne 1f
+    cmp dword ptr [daily_active],0
+    je 3f
+    txt 156,11,GOLD,"DAILY FLIGHT"
+    jmp 2f
+3:
     cmp dword ptr [incident],0
     je 1f
     call transcript
     small_label 152,11,MINT,[rax]
     jmp 2f
-1:  label 158,11,MINT,[titles+rax*8]
+1:  small_label 158,11,MINT,[titles+rax*4]
 2:
     bar 260,7,1,15,STEEL
-    cmp dword ptr [page],DECK
-    je deck_header
-    cmp dword ptr [page],FILES
-    je deck_header
+    mov eax,[page]
+    cmp eax,DECK
+    jb 1f
+    cmp eax,CALLS
+    je 1f
+    cmp eax,DAILY
+    je 1f
+    cmp eax,DEBRIEF
+    jne deck_header
+1:
     txt 273,11,COOL,"SEED"
     mov rax,[seed]
     mov edi,306
@@ -399,7 +436,7 @@ lab_view:
     panel 328,35,305,29
     txt 338,46,GOLD,"3X"
     mov eax,[goal]
-    label 362,46,WHITE,[goals+rax*8]
+    small_label 362,46,WHITE,[goals+rax*4]
     txt 545,46,GOLD,"HOLD"
     xor ebx,ebx
 1:  imul edi,ebx,16
@@ -421,7 +458,7 @@ lab_view:
     mov r12d,77
 3:  mov r13d,colors[rbx*4]
     bar 338,r12d,3,7,r13d
-    label 348,r12d,FOG,[names+rbx*8]
+    small_label 348,r12d,FOG,[names+rbx*4]
     num 412,r12d,r13d,[reading+rbx*4]
     cmp dword ptr [event_no],0
     je 4f
@@ -541,7 +578,7 @@ lab_view:
 .Lchem:
     txt r13d,r12d,r15d,"C"
 1:  add r13d,18
-    label r13d,r12d,r14d,[ops+rbx*8]
+    small_label r13d,r12d,r14d,[ops+rbx*4]
     sub r13d,22
     sub r12d,2
     inc ebx
@@ -572,7 +609,7 @@ lab_view:
 2:  num 508,287,GOLD,eax
     jmp 4f
 3:  txt 338,287,GOLD,"1 ACTION   NO TICK    BIAS LOCKED PER TICK"
-4:  label 338,301,WHITE,[descriptions+rbx*8]
+4:  small_label 338,301,WHITE,[descriptions+rbx*4]
 5:  panel 10,289,302,29
     mov eax,[event_no]
     test eax,eax
@@ -582,7 +619,7 @@ lab_view:
 6:  txt 22,300,COOL,"LAST"
     mov eax,[last_op]
     call op_label
-    label 58,300,WHITE,[ops+rax*8]
+    small_label 58,300,WHITE,[ops+rax*4]
     cmp dword ptr [dirt],20
     jb 7f
     cmp dword ptr [dirt],30
@@ -612,7 +649,10 @@ lab_view:
     txt 22,211,MINT,"RECOVERY HINT   /   Z TO CLOSE"
 2:  small_label 22,227,WHITE,[rbx+4]
     small_label 22,240,FOG,[rbx+8]
-9:  pop r15
+9:  cmp dword ptr [daily_active],0
+    je 1f
+    call daily_badge
+1:  pop r15
     pop r14
     pop r13
     pop r12
@@ -668,7 +708,7 @@ pin_view:
     txt 339,69,FOG,"A   CONTROL    LEAVE UNTOUCHED"
     txt 339,83,MINT,"B   TREATED"
     mov eax,[pick]
-    label 429,83,WHITE,[ops+rax*8]
+    small_label 429,83,WHITE,[ops+rax*4]
     bar 339,102,279,1,RAIL
     txt 339,116,WHITE,"AFTER SIX TICKS, WILL B BE HIGHER OR LOWER?"
     mov ebx,[pin]
@@ -680,7 +720,7 @@ pin_view:
     txt 348,143,FOG,"^"
     txt 348,157,FOG,"V"
     mov r12d,colors[rbx*4]
-    label 365,146,r12d,[names+rbx*8],2
+    small_label 365,146,r12d,[names+rbx*4],2
     txt 477,146,GOLD,"<",2
     txt 600,146,GOLD,">",2
     test dword ptr [pin],1
@@ -790,7 +830,7 @@ twin_view:
     mov eax,[rbx+A_TAG]
     shr eax,3
     dec eax
-    label 430,39,WHITE,[ops+rax*8]
+    small_label 430,39,WHITE,[ops+rax*4]
     panel 287,33,66,17
     txt 296,38,FOG,"STEP"
     num 327,38,WHITE,r15d
@@ -831,7 +871,7 @@ twin_view:
     cmp eax,2
     jne 5f
     mov eax,4
-5:  label 243,305,WHITE,[names+rax*8]
+5:  small_label 243,305,WHITE,[names+rax*4]
     test dword ptr [rbx+A_TAG],1
     jz 6f
     txt 298,305,WHITE,"UP"
@@ -881,7 +921,7 @@ twin_scope:
 .Lscopebody:
     lea eax,[r12+10]
     mov ebx,[metric]
-    label eax,280,r13d,[names+rbx*8]
+    small_label eax,280,r13d,[names+rbx*4]
     lea edi,[r12+66]
     add r14,rbp
     mov eax,[r14+rbx*4]
@@ -994,7 +1034,7 @@ graft_view:
     mov edx,38
     mov r8d,0x42636a
     call rect
-2:  label 339,r13d,FOG,[names+r12*8]
+2:  small_label 339,r13d,FOG,[names+r12*4]
     num 433,r13d,WHITE,[reading+r12*4]
     num 488,r13d,MINT,[rbx+r12*4+A_LEFT+144]
     num 557,r13d,GOLD,[rbx+r12*4+A_RIGHT+144]
@@ -1048,7 +1088,7 @@ book_view:
     mov eax,[rbx+A_TAG]
     shr eax,3
     dec eax
-    label 104,r12d,WHITE,[ops+rax*8]
+    small_label 104,r12d,WHITE,[ops+rax*4]
     mov r13d,[rbx+A_TAG]
     shr r13d,1
     and r13d,3
@@ -1056,7 +1096,7 @@ book_view:
     jne 3f
     mov r13d,4
 3:  mov r14d,colors[r13*4]
-    label 218,r12d,r14d,[names+r13*8]
+    small_label 218,r12d,r14d,[names+r13*4]
     test dword ptr [rbx+A_TAG],1
     jz 4f
     txt 274,r12d,FOG,"UP"
@@ -1165,7 +1205,7 @@ trace_view:
     num 421,49,WHITE,[event_no]
     mov eax,[rbx+H_OP]
     call op_label
-    label 469,49,GOLD,[ops+rax*8]
+    small_label 469,49,GOLD,[ops+rax*4]
     txt 343,72,COOL,"TICK"
     num 384,72,WHITE,[rbx+H_TICK]
     txt 436,72,COOL,"LEAK"
@@ -1176,7 +1216,7 @@ trace_view:
     bar 343,89,275,1,RAIL
     mov r12d,[metric]
     mov r13d,colors[r12*4]
-    label 343,102,r13d,[names+r12*8],2
+    small_label 343,102,r13d,[names+r12*4],2
     num 470,102,WHITE,[rbx+r12*4],2
     cmp r12d,5
     jae 1f
@@ -1232,7 +1272,7 @@ trace_view:
     jne .Lsealed_trace
     txt 344,251,MINT,"S TEST THIS DROP   1-8"
     mov eax,[pick]
-    label 491,251,GOLD,[ops+rax*8]
+    small_label 491,251,GOLD,[ops+rax*4]
     jmp .Ltrace_note
 .Lsealed_trace:
     txt 344,251,FOG,"FLIGHT SEALED. B REVIEWS YOUR TESTS."
@@ -1246,7 +1286,7 @@ trace_view:
     xor edx,edx
     mov ecx,5
     div ecx
-    label 344,273,GOLD,[names+rdx*8]
+    small_label 344,273,GOLD,[names+rdx*4]
     txt 406,273,GOLD,"TRANSFERRED"
     jmp 9f
 8:  txt 344,273,COOL,"READINGS AS SEEN IN FLIGHT. SCALE 0-100."
@@ -1291,13 +1331,15 @@ guide_view:
     mov eax,[sheet]
     inc eax
     num 583,48,WHITE,eax
-    txt 592,48,WHITE,"/3"
+    txt 592,48,WHITE,"/4"
     bar 339,63,279,1,RAIL
     mov r12d,75
     cmp dword ptr [sheet],1
     je .Lmanual2
     cmp dword ptr [sheet],2
     je .Lmanual3
+    cmp dword ptr [sheet],3
+    je .Lmanual4
     guide_line GOLD,"17 JUL 1997   /   DISTRESS TAPE"
     guide_line WHITE,"WE HIT ICE. THE AIR SCRUBBER IS DEAD."
     guide_line WHITE,"THAT THING IN THE GLASS IS OUR LAST LUNG."
@@ -1347,9 +1389,26 @@ guide_view:
     guide_line MINT,""
     guide_line MINT,"T TRACE   N NEW SEED   Q QUIT   ESC BACK"
     guide_line MINT,"X DECK   Z CREW TAPE   R RETRY ON REPORT"
+    jmp .Lmanual_done
+.Lmanual4:
+    guide_line GOLD,"AFTER A FLIGHT    /    WHAT CHANGED?"
+    guide_line WHITE,"Y ON THE REPORT OPENS THE DEBRIEF."
+    guide_line WHITE,"T JUMPS TO THE GOLD LINE IN THE TRACE."
+    guide_line WHITE,"B REOPENS THE SLIDE IF YOU MADE ONE."
+    guide_line FOG,"A LOSS STILL IDENTIFIES THE ECOLOGY."
+    guide_line MINT,""
+    guide_line GOLD,"X THEN J    /    FIELD JOURNAL"
+    guide_line WHITE,"COMPARE THE GAPS YOU SAW AT STEP SIX."
+    guide_line WHITE,"ENTER STARTS PRACTICE WITH FIELD NOTES."
+    guide_line WHITE,"V TUNES TO SIGNALS UNDER THE ICE."
+    guide_line MINT,""
+    guide_line GOLD,"X THEN D    /    DAILY FLIGHT"
+    guide_line WHITE,"ONE SEED PER UTC DAY. PICK ANY OF SEVEN."
+    guide_line WHITE,"FOR A STAR, PUBLISH THE NAMED TREATMENT"
+    guide_line WHITE,"AND SAVE THE TANK IN 20 ACTIONS OR FEWER."
 .Lmanual_done:
     panel 15,288,292,29
-    txt 38,299,GOLD,"KESTREL   /   FLIGHT 09   /   1997   V1.1"
+    txt 38,299,GOLD,"KESTREL   /   FLIGHT 09   /   1997   V1.2"
     pop r12
     ret
 
@@ -1412,10 +1471,10 @@ end_view:
     bar 339,111,279,1,RAIL
     txt 339,124,COOL,"ECOLOGY"
     mov eax,[kind]
-    label 423,124,WHITE,[strains+rax*8]
+    small_label 423,124,WHITE,[strains+rax*4]
     txt 339,142,COOL,"TARGET"
     mov eax,[goal]
-    label 423,142,WHITE,[goals+rax*8]
+    small_label 423,142,WHITE,[goals+rax*4]
     txt 339,160,FOG,"HOLD"
     num 376,160,GOLD,[hold]
     txt 388,160,FOG,"/3     LEAK"
@@ -1445,7 +1504,11 @@ end_view:
     cmp byte ptr [rsi],0
     jne 1b
     label 388,281,FOG,"offset tube"
+    bar 336,295,283,16,RAIL
+    txt 345,300,GOLD,"Y  DEBRIEF     /     WHAT CHANGED?"
     panel 15,288,292,29
+    cmp dword ptr [daily_active],0
+    jne daily_result
     cmp dword ptr [incident],0
     je 1f
     txt 26,299,MINT,"RESCUE   /"

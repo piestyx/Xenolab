@@ -95,11 +95,46 @@ rim:
 .long 0x444556,0x383e54,0x2d3342,0x222839,0x151a23,0x0c101c,0x35384a,0x514951,0x121621,0x06090d,0x050810
 .text
 # Let the linker fold identical legends and their common suffixes.
+# Fixed captions share a short entry point per ink. Coordinates use
+# separate 16-bit halves, leaving the normal label ABI for moving text.
+.irp ink,COOL,FOG,GOLD,LIME,MINT,RED,WHITE,BLUE,STEEL
+.Lcaption_\ink:
+    mov edx,\ink
+    jmp .Lcaption
+.Lrow_\ink:
+    mov edx,\ink
+    jmp .Lrow_text
+.endr
+.Lrow_text:
+    mov esi,r12d
+    jmp .Lnormal_text
+.Lcaption:
+    mov esi,edi
+    shr esi,16
+    movzx edi,di
+.Lnormal_text:
+    mov r8d,1
+    jmp lettering
 .macro txt x,y,c,s,scale=1
     .pushsection .rodata.str1.1,"aMS",@progbits,1
 .Lstr\@: .asciz "\s"
     .popsection
     mov ecx,offset .Lstr\@
+    .ifc \scale,1
+      .ifc \y,r12d
+        .ifnc \c,r15d
+          mov edi,\x
+          call .Lrow_\c
+          .exitm
+        .endif
+      .else
+        .ifnc \y,esi
+          mov edi,(\x)|((\y)<<16)
+          call .Lcaption_\c
+          .exitm
+        .endif
+      .endif
+    .endif
     label \x,\y,\c,rcx,\scale
 .endm
 .macro label x,y,c,ptr,scale=1
@@ -113,9 +148,9 @@ rim:
     call lettering
 .endm
 # Local addresses fit in 32 bits in this static image.
-.macro small_label x,y,c,ptr
+.macro small_label x,y,c,ptr,scale=1
     mov ecx,\ptr
-    label \x,\y,\c,rcx
+    label \x,\y,\c,rcx,\scale
 .endm
 .macro num x,y,c,n,scale=1
     mov eax,\n

@@ -1,6 +1,7 @@
 # Guard both sides of the display. At four extreme port positions, every
 # pixel in the disk must be painted XRGB and everything outside untouched.
 .intel_syntax noprefix
+.include "src/echo.inc"
 .global fb
 .bss
 guard: .skip 2048
@@ -106,7 +107,19 @@ _start:
  shr esi,2
  imul esi,esi,167
  dec esi
- call signal_art
+ cmp ebp,40
+ jb 1f
+ # Exercise every phase of the three ice scenes, including frame wrap.
+ lea eax,[rbp-40]
+ xor edx,edx
+ mov ecx,3
+ div ecx
+ lea esi,[rax-1]
+ lea edi,[rdx+1]
+ call echo_art
+ jmp 2f
+1: call signal_art
+2:
  mov eax,0xfeed001d
  mov edi,offset guard
  mov ecx,512+49*640+22
@@ -129,7 +142,7 @@ _start:
  repe scasd
  jne .Lfail
  inc ebp
- cmp ebp,40
+ cmp ebp,40+513*3
  jb .Lreceiver
  xor edi,edi
  mov eax,60

@@ -13,11 +13,19 @@
 .equ DECK,10
 .equ CALLS,11
 .equ FILES,12
+.equ JOURNAL,13
+.equ DAILY,14
+.equ DEBRIEF,15
+.equ ECHO,16
 .section .bss
 frame: .skip 4
 ui_reset:
 page: .skip 4
 incident: .skip 4
+daily_active: .skip 4
+db_row: .skip 4
+db_why: .skip 4
+db_pair: .skip 4
 lesson: .skip 4
 crew_tape: .skip 4
 fork_pending: .skip 4
@@ -66,6 +74,8 @@ ui_new:
     pop rdi
     call new_game
 begin_flight:
+    call daily_match
+    mov [daily_active],eax
     cmp dword ptr [frame],0
     jne ui_ready
     call housing
@@ -154,7 +164,7 @@ ui_key:
     jne 3f
     cmp edx,31
     jae 2f
-    cmp esi,146
+    cmp esi,78
     jae 2f
     mov edi,'x'
 3:  cmp edi,'x'
@@ -179,6 +189,8 @@ ui_key:
     mov eax,1
     ret
 1:  mov eax,[page]
+    cmp eax,DEBRIEF
+    je debrief_key
     cmp eax,DECK
     jae menu_key
     cmp edi,'x'
@@ -210,6 +222,40 @@ ui_key:
 3:  cmp dword ptr [lesson],0
     jne coach_key
 after_coach:
+    cmp eax,ENDING
+    jne 1f
+    cmp edi,'y'
+    je open_debrief
+    jmp 1f
+debrief_key:
+    cmp edi,27
+    je .Lreport_back
+    cmp edi,'y'
+    je .Lreport_back
+    cmp edi,13
+    je .Lreport_back
+    cmp edi,'x'
+    je enter_deck
+    cmp edi,'t'
+    jne 2f
+    call open_trace
+    mov eax,[db_row]
+    sub eax,offset history
+    shr eax,6
+    mov [cursor],eax
+    jmp handled
+2:  cmp edi,'b'
+    jne 1f
+    cmp dword ptr [nslides],0
+    je open_book
+    mov eax,[db_pair]
+    mov [leaf],eax
+    call load_channel
+    jmp end_anim
+.Lreport_back:
+    mov dword ptr [db_row],0
+    jmp home
+1:
     cmp edi,'n'
     je new_seed
     cmp edi,'r'
@@ -352,7 +398,7 @@ manual:
     cmp edi,129
     jne handled
 1:  inc dword ptr [sheet]
-    cmp dword ptr [sheet],3
+    cmp dword ptr [sheet],4
     jb handled
     jmp restore
 2:  cmp dword ptr [sheet],0
@@ -391,6 +437,9 @@ home:
     cmp dword ptr [outcome],0
     je 1f
     mov eax,ENDING
+    cmp dword ptr [db_row],0
+    je 1f
+    mov eax,DEBRIEF
 1:  mov [page],eax
     jmp handled
 
@@ -754,21 +803,27 @@ hotkeys:
 .ascii "\200\201\203s\033"
 .ascii "\200\201\r\033?"
 .ascii "\r\010cr\033"
-.ascii "rnbt?"
+.ascii "rnbty"
 .ascii "\200\201bt\033"
 .ascii "\202\203\r?q"
 .ascii "\202\203\rh\033"
 .ascii "\202\203\r\201\033"
+.ascii "\202\203\rv\033"
+.ascii "\200\201\rd\033"
+.ascii "tbrv\033"
+.ascii "\200\201\rj\033"
 .ascii "rtvb\033"
 .ascii "\r\200\201t\033"
 .ascii "\200\201\203b\033"
 # In sealed flights exchange the controls that change state for review
 # shortcuts. The label painter and the mouse use the same row.
 review_rows:
-    .byte LAB,PIN,13,14,SPLICE,15,GUIDE,ENTRY,ENDING,RADIO,DECK,CALLS,FILES
+    .byte LAB,PIN,17,18,SPLICE,19,GUIDE,ENTRY,ENDING,RADIO
 .text
 key_row:
     mov ecx,[page]
+    cmp ecx,DECK
+    jae 1f
     cmp dword ptr [outcome],0
     je 1f
     movzx ecx,byte ptr review_rows[rcx]
@@ -798,5 +853,5 @@ ui_draw:
     je 2f
     panel 159,292,322,26
     mov eax,[warning]
-    label 169,301,RED,[alerts+rax*8]
+    small_label 169,301,RED,[alerts+rax*4]
 2:  ret

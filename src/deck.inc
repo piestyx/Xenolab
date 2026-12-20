@@ -6,21 +6,24 @@ shelf_top: .skip 4
 show_hint: .skip 4
 rescued: .skip 4
 .section .rodata
-deck_keys: .ascii "cfnrl"
+deck_keys: .ascii "cfnrldj"
 deck_labels:
-    .long 1f,2f,3f,4f,5f
+    .long 1f,2f,3f,4f,5f,6f,7f
 1:  .asciz "C   CONTINUE"
 2:  .asciz "F   FIRST FLIGHT"
 3:  .asciz "N   NEW EXPEDITION"
 4:  .asciz "R   RESCUE CALLS"
 5:  .asciz "L   FLIGHT RECORDS"
+6:  .asciz "D   DAILY FLIGHT"
+7:  .asciz "J   FIELD JOURNAL"
 deck_sub:
-    .long 1f,2f,3f,4f,5f
-1:  .asciz "LAST UNFINISHED FLIGHT"
+    .long 0,2f,3f,4f,5f,6f,7f
 2:  .asciz "GUIDED LANDING  /  SEED 42"
 3:  .asciz "ENTER A SEED OR ROLL ONE"
 4:  .asciz "CREWS SAVED"
 5:  .asciz "REVIEW OR RESUME A RECORDING"
+6:  .asciz "TODAY"
+7:  .asciz "ECOLOGIES        SIGNALS"
 file_words:
     .long 1f,2f,3f,4f
 1:  .asciz "LIVE"
@@ -30,6 +33,8 @@ file_words:
 .text
 enter_deck:
     call clear_ui
+    call journal_clear
+    call daily_calendar
     mov dword ptr [reopen],2
     call catalog_refresh
     mov edi,42
@@ -45,20 +50,28 @@ enter_deck:
 route_click:
     cmp edx,31
     jae .Lbody_click
-    cmp esi,146
+    cmp esi,78
     jae .Lheader_end
     mov edi,'x'
     jmp ui_key
 .Lheader_end:
     cmp dword ptr [lesson],0
     je handled
+    cmp dword ptr [lesson],3
+    jne 1f
+    sub esi,380
+    cmp esi,50
+    jae handled
+    mov edi,'i'
+    jmp ui_key
+1:
     cmp esi,549
     jb handled
     mov edi,'i'
     jmp ui_key
 .Lbody_click:
-    cmp dword ptr [lesson],0
-    je 1f
+    cmp dword ptr [lesson],2
+    jne 1f
     cmp dword ptr [page],ENDING
     jne 1f
     cmp esi,312
@@ -74,17 +87,24 @@ route_click:
     cmp edx,323
     jae click
 .Lmenu_row:
+    cmp dword ptr [page],DEBRIEF
+    je debrief_click
+    cmp dword ptr [page],JOURNAL
+    je journal_click
+    cmp dword ptr [page],DAILY
+    je daily_click
     cmp dword ptr [page],FILES
+    ja handled
     je .Lfile_click
     cmp esi,335
     jb handled
     cmp dword ptr [page],CALLS
     je .Lcall_click
-    lea eax,[rdx-103]
+    lea eax,[rdx-69]
     xor edx,edx
-    mov ecx,39
+    mov ecx,34
     div ecx
-    cmp eax,5
+    cmp eax,7
     jae handled
     movzx edi,byte ptr deck_keys[rax]
     jmp ui_key
@@ -112,8 +132,16 @@ route_click:
 menu_key:
     cmp edi,'x'
     je enter_deck
+    cmp eax,ECHO
+    je echo_key
     cmp edi,27
     je enter_deck
+    cmp eax,DAILY
+    je daily_key
+    cmp eax,JOURNAL
+    je journal_key
+    cmp eax,DECK
+    je 2f
     cmp edi,'j'
     jne 1f
     mov edi,131
@@ -132,6 +160,10 @@ menu_key:
     movzx edi,byte ptr deck_keys[rax]
 3:  cmp edi,'f'
     je first_flight
+    cmp edi,'j'
+    je open_journal
+    cmp edi,'d'
+    je open_daily
     cmp edi,'n'
     jne 4f
     mov eax,DECK
@@ -147,7 +179,7 @@ menu_key:
     jne open_record
     mov eax,14
     jmp alert
-5:  mov ecx,5
+5:  mov ecx,7
     call menu_cycle
     jmp handled
 .Lshelf:
@@ -242,7 +274,7 @@ deck_header:
     txt 277,11,FOG,"KESTREL 09"
     txt 378,11,COOL,"17 JUL 1997"
     txt 485,11,LIME,"LINK ONLINE"
-    txt 585,11,GOLD,"V1.1"
+    txt 585,11,GOLD,"V1.2"
     ret
 
 deck_view:
@@ -266,32 +298,32 @@ deck_view:
     and eax,126
     cmp eax,126
     jne 1f
-    txt 371,51,LIME,"SIX CREWS SAFE   /   SEVENTH SIGNAL"
+    txt 480,52,LIME,"ALL CREWS SAFE"
     panel 33,247,298,44
     txt 45,255,MINT,"03.29 GMT    /    INCOMING"
     txt 45,269,WHITE,"ALL SIX CALLS CAME FROM B. WE'RE STILL IN A."
     jmp 2f
-1:  txt 371,51,MINT,"KESTREL   /   RECOVERY CONSOLE"
+1:  txt 480,52,MINT,"ICE STATION   09"
 2:
-    txt 371,72,WHITE,"XENOLAB",2
-    txt 478,79,GOLD,"ICE STATION   09"
-    bar 370,96,243,1,RAIL
+    txt 371,46,WHITE,"XENOLAB",2
+    bar 370,65,243,1,RAIL
     xor ebx,ebx
-    mov r12d,103
-1:  mov r13d,WHITE
+    mov r12d,69
+.Ldeck_row:
+    mov r13d,WHITE
     cmp ebx,[menu_row]
     jne 2f
-    bar 367,r12d,250,35,RAIL
-    bar 367,r12d,3,35,GOLD
+    bar 367,r12d,250,31,RAIL
+    bar 367,r12d,3,31,GOLD
     mov r13d,GOLD
 2:  test ebx,ebx
     jnz 3f
     cmp dword ptr [catalog_active],-1
     jne 3f
     mov r13d,STEEL
-3:  add r12d,6
+3:  add r12d,5
     small_label 379,r12d,r13d,deck_labels[rbx*4]
-    add r12d,14
+    add r12d,13
     test ebx,ebx
     jnz 4f
     mov eax,[catalog_active]
@@ -318,6 +350,21 @@ deck_view:
     call digits
     jmp 6f
 4:  small_label 403,r12d,FOG,deck_sub[rbx*4]
+    cmp ebx,5
+    jne 1f
+    num 445,r12d,WHITE,[days]
+    cmp dword ptr [days+8],0
+    je 6f
+    txt 512,r12d,GOLD,"STAR EARNED"
+    jmp 6f
+1:  cmp ebx,6
+    jne 1f
+    num 469,r12d,MINT,[known]
+    txt 476,r12d,FOG,"/5"
+    num 556,r12d,MINT,[unlocked]
+    txt 563,r12d,FOG,"/3"
+    jmp 6f
+1:
     cmp ebx,3
     jne 6f
     mov edi,485
@@ -334,10 +381,10 @@ deck_view:
     inc r9d
     cmp r9d,6
     jbe 7b
-6:  add r12d,19
+6:  add r12d,16
     inc ebx
-    cmp ebx,5
-    jb 1b
+    cmp ebx,7
+    jb .Ldeck_row
     pop r13
     pop r12
     pop rbx
@@ -386,7 +433,7 @@ calls_view:
     small_label 339,263,WHITE,[rbx+8]
     txt 339,290,COOL,"TARGET"
     mov eax,[goal]
-    label 390,290,LIME,[goals+rax*8]
+    small_label 390,290,LIME,[goals+rax*4]
     panel 10,289,302,29
     txt 21,300,FOG,"LEAK         SLIDES         DOSES       CR"
     num 56,300,GOLD,[dirt]
