@@ -2,7 +2,7 @@
 
 # Setting up the display
 
-I draw the lab at **640 × 360** and enlarge each pixel by a whole number.
+Xenolab draws the lab at **640 × 360** and scales it by a whole number.
 The window stays at that size for the flight. On a multi-monitor desktop,
 X11 can report the size of all your screens together. If you can’t reach
 the controls at the bottom, close the window and choose a smaller scale.
@@ -11,7 +11,7 @@ the controls at the bottom, close the window and choose a smaller scale.
 XENOLAB_SCALE=2 ./xenolab 42
 ```
 
-| Scale | Window | When I choose it automatically |
+| Scale | Window | When the game selects it |
 | ---: | --- | --- |
 | 1 | 640 × 360 | The screen is too small for 2× |
 | 2 | 1280 × 720 | At least 1280 × 768 |
@@ -26,9 +26,9 @@ terminal is using with `printf '%s\n' "$DISPLAY"`.
 
 | Message | What I’d check |
 | --- | --- |
-| Xenolab needs a local X display | Is X11 or XWayland running? I support local screen zero, including `:0`, `:1.0` and `unix:0`. The game has no TCP or remote X backend. |
+| Xenolab needs a local X display | Is X11 or XWayland running? The game supports local screen zero, including `:0`, `:1.0` and `unix:0`. It has no TCP or remote X backend. |
 | X server refused the connection | Use the same login and environment as your desktop. Check that the file named by `XAUTHORITY`, or the usual `$HOME/.Xauthority`, is readable by that user. |
-| Xenolab needs a 24-bit X display | I use the standard TrueColor layout at depth 24 with 32-bit little-endian pixels. |
+| Xenolab needs a 24-bit X display | Check for a standard TrueColor layout at depth 24 with 32-bit little-endian pixels. |
 | LOG WRITE FAILED | The window is fine. Check that you can create a new file in the folder you launched the game from and that the disk has space. |
 
 If you have no display, you can still run `make test` or
@@ -37,7 +37,7 @@ If you have no display, you can still run `make test` or
 
 ## What the window needs
 
-I wrote the [X11 client](../src/x11.s) directly against the local protocol.
+The [X11 client](../src/x11.s) speaks the X11 protocol directly.
 It tries the Linux abstract socket and then the filesystem socket. For
 authorisation, it looks through the first 256 KiB of the authority file
 for a local or wildcard `MIT-MAGIC-COOKIE-1` entry. It uses
@@ -46,20 +46,20 @@ Without a matching cookie the server’s existing access rules decide
 whether to accept the connection. You don’t need to send me this file
 to report a problem.
 
-I read the server’s keyboard mapping at startup and use the unshifted and
-shifted symbols in the first group. Arrows and Backspace can repeat.
+At startup the client reads the server’s keyboard mapping. It uses the
+unshifted and shifted symbols in the first group. Arrows and Backspace can repeat.
 The close button uses `WM_DELETE_WINDOW`.
 
 Each frame travels in strips sized to fit the server’s request limit.
-I assemble those strips in a pixmap, then present the complete frame in
-one copy. I aim for a frame every 34 milliseconds and pause drawing
+The client assembles those strips in a pixmap, then presents the complete
+frame in one copy. It aims for a frame every 34 milliseconds and pauses drawing
 when the window is unmapped. The simulation has its own clock, so a
 slow desktop costs you no turns.
 
 ## Test the window
 
-I use [this optional driver](../tests/display.py) to play through the actual
-window and capture what the player sees. It needs Python 3 and
+[This optional driver](../tests/display.py) plays through the actual
+window and captures what the player sees. It needs Python 3 and
 `libX11.so.6`. Keep the window visible and unobscured for screenshots.
 
 ```sh

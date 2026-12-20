@@ -14,7 +14,7 @@ where I’d start reading the code.
 | You start the game | The game reads its arguments and environment to select a flight or a headless command. The default seed is 42. | [Entry point](../src/start.inc) |
 | You open a window | The game opens a local Unix socket to X11 or XWayland, looks for the display cookie and sends the server the window and its pixels. | [Display setup](display.md) · [X11 client](../src/x11.s) |
 | You start or resume a flight | The game asks Linux for a random filename and creates a new recording in your working directory. Asking for a random seed also uses Linux’s random number generator. | [Controls](../src/ui.inc) · [File operations](../src/log.inc) |
-| You make a decision | I record the operation and a check on the resulting state. A file contains a seed, a rules identifier, counts, operations and hashes. It contains no display credentials, screenshots or keystroke transcript. | [Recording guide](recording.md) |
+| You make a decision | The recorder saves the operation and a check on the resulting state. A file contains a seed, a rules identifier, counts, operations and hashes. It contains no display credentials, screenshots or keystroke transcript. | [Recording guide](recording.md) |
 | You play back a file | The game reads the file you specify and repeats the decisions. A mismatch stops playback. | [Replay code](../src/log.inc) |
 
 The game has no updater, telemetry or online services. It doesn’t need
@@ -23,7 +23,7 @@ part in running the game.
 
 ## Build and inspect a copy
 
-I use Linux x86-64, GNU Make and GNU binutils. From the top of the source tree,
+You’ll need Linux x86-64, GNU Make and GNU binutils. From the top of the source tree,
 these commands assemble and link the game, then inspect the executable.
 
 ```sh
@@ -54,9 +54,9 @@ If the bytes match, `cmp` prints nothing. Different assembler or linker
 versions can change the binary, so compare tool versions as well if you
 get a difference.
 
-## Run my checks
+## Run the release checks
 
-| Command | What I check |
+| Command | What it checks |
 | --- | --- |
 | `make test` | ELF layout, rendering bounds, 200 generated worlds, keyboard and headless inputs, damaged recordings, flight rules, five saved flights and a short balance run |
 | `make balance` | How a strategy that reads the slides fares against fixed treatments on 600 seeds |
@@ -66,7 +66,7 @@ get a difference.
 
 The automated tests use Python 3.7 or later with the standard library and
 the build tools above. Only the window test needs a display and the host’s
-`libX11.so.6`. For packaging I also use GNU tar, gzip and `sha256sum`.
+`libX11.so.6`. Packaging also requires GNU tar, gzip and `sha256sum`.
 To check a copy of the archive against its accompanying checksum, run
 the following from the project root.
 
@@ -80,12 +80,12 @@ checksum detects a changed download if you have a trusted copy of the checksum.
 
 ## How the lab works
 
-- I draw the [microscope](../src/specimen.s) from the readings you can see.
+- The [microscope](../src/specimen.s) draws the specimen from the readings you can see.
   The [console](../src/screens.inc) and [downlink](../src/signal.s)
   share the same software framebuffer. The game has no audio.
 - The [flight recorder](recording.md) explains the input language, binary
   format, state checks and assembly interfaces.
-- **Spoilers** · My [worked flights](flight-tests.md) show two treatments
+- **Spoilers** · The [worked flights](flight-tests.md) show two treatments
   that look identical in isolation, and a rescue using an old drop.
   [Inside the culture](world.md) gives the hidden rules and the actual values
   behind the readings.

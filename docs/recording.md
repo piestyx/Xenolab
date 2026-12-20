@@ -12,8 +12,8 @@ decisions, readings and experiments that followed it.
 ./xenolab --open docs/flights/second-chance.xlog
 ```
 
-I check the recording before opening the window. If the flight is still in
-progress, the game copies the verified history to a new `xeno-*.xlog` in
+Xenolab checks the recording before opening the window. If the flight is still
+in progress, it copies the verified history to a new `xeno-*.xlog` in
 your current directory and prints the name to standard error. You can
 open the original again to try a different rescue.
 
@@ -32,8 +32,8 @@ if `example.xlog` already exists.
 ./xenolab --open example.xlog
 ```
 
-I’ve tested a cut, predicted more plant in the treated well, published
-the result and bought a dose. That’s three events, two actions and
+The script tests a cut, predicts more plant in the treated well, publishes
+the result and buys a dose. That’s three events, two actions and
 **zero ticks** in the live tank. Leave the filename off `--run` to print
 the results without creating a recording.
 
@@ -49,7 +49,7 @@ prefix intact. That includes a spare wait after you’ve already won.
 | `9`, `c` | Biological or chemical scan |
 | `s6+0` | Test treatment 6 on a current drop. Pin plant higher in B than in A |
 | `@0s6-0` | Test a drop from tick 0. Pin plant lower. The chosen tick must be earlier than the current tick |
-| `p1` | Publish slide 1. I number slides 1–3 in the order you made them |
+| `p1` | Publish slide 1. Slides are numbered 1–3 in the order you made them |
 | `g1a2` | Graft fungus from step six of slide 1, well A |
 | `d`, `m`, `k` | Buy a dose, mend the seal or calibrate. Calibration uses **A** in the graphical notebook |
 
@@ -65,7 +65,7 @@ In a prediction, 2 means toxin. In a graft, 2 means fungus.
 ### Reading the output
 
 The first line names the columns. Event zero is the moment of impact.
-I print the tick, actions **used**, hold, leak, outcome, supplies,
+Each row shows the tick, actions **used**, hold, leak, outcome, supplies,
 instrument readings and error bounds after every accepted operation.
 The console shows actions **remaining**, so subtract `used` from 30.
 
@@ -80,20 +80,20 @@ The slide fields start at zero. After a test they describe the most
 recent slide, including step-six readings, the pinned difference
 (`last_delta` is B minus A) and its publication value (`award`).
 Publishing an older result changes your credits without replacing those
-columns. I print state hashes in hexadecimal.
+columns. State hashes appear in hexadecimal.
 
 ## Checking a recording
 
 `--replay` reconstructs the starting state from the seed, checks the initial
 hash, then checks each event number, operation and resulting hash.
 It stops on the first difference. A bad rules identifier, inconsistent
-length or extra bytes also fail verification. I use these hashes to catch
-a replay going out of step. They don’t authenticate a file or its author.
+length or extra bytes also fail verification. These hashes catch a replay
+going out of step. They don’t authenticate a file or its author.
 
 The recorder creates files exclusively with owner-only permissions.
 It appends each record before updating the count in the header. An
-interrupted write can leave a file that fails verification. I don’t try
-to repair a partial recording. If a write fails during graphical play,
+interrupted write can leave a file that fails verification. The recorder
+doesn’t repair partial files. If a write fails during graphical play,
 the console warns you and lets you continue. Scripted recording reports
 the failure and stops.
 
@@ -113,22 +113,22 @@ number and the resulting 64-bit hash.
 | Graft | 83 + 10 × zero-based slide index + 5 × well + channel. A is zero |
 | Calibrate, mend, buy dose | 113, 114, 115 |
 
-I store the operation after input handling. Clicking a button and using its
+The recorder stores the operation after input handling. Clicking a button and using its
 shortcut can produce identical recordings. Browsing, animation and rejected
 requests leave no events.
 
 In [engine.inc](../src/engine.inc), `snapshot` runs 64-bit FNV-1a over
 the bytes from `game` up to `game_end`, including the previous hash
-(initially zero). I clear this region at the start of a flight. It contains
+(initially zero). The engine clears this region at the start of a flight. It contains
 no addresses. It includes the recipe, culture and hidden state, measurements,
 progress, budgets, last operation, repairs, pins, slide readings, graft
-material and publication flags. I rebuild the archive and trace from
+material and publication flags. The engine rebuilds the archive and trace from
 successive states. Drawing buffers, clocks, filenames and file descriptors
 stay outside that region.
 
 ## Following the assembly
 
-I assemble five units with GNU `as --64` in Intel syntax.
+The [Makefile](../Makefile) assembles five units with GNU `as --64` in Intel syntax.
 [main.s](../src/main.s) includes the engine, recorder, drawing primitives,
 controls, screens, radio text and entry point. The remaining units handle
 the [world](../src/world.s), [specimen](../src/specimen.s),
@@ -147,7 +147,7 @@ the [world](../src/world.s), [specimen](../src/specimen.s),
 
 ### Reproducing a screen
 
-I use two headless commands to exercise the graphical controls. Both take
+You can exercise the graphical controls with two headless commands. Both take
 a string of keys. Use `_` for Enter, `~` for Esc and `!` for an extra draw.
 In the lab and experiment views, `h j k l` stand for left, down, up and right.
 Quote the string so your shell preserves spaces and punctuation.

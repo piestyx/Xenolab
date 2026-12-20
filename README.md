@@ -5,7 +5,7 @@
 <h1 align="center">Xenolab</h1>
 
 <p align="center"><strong>Flight manual &nbsp;·&nbsp; Kestrel 09 &nbsp;·&nbsp; v1.0</strong><br>
-A single-player, turn-based science game for Linux x86-64 by <a href="https://piestyx.dev/">piestyx</a></p>
+A single-player, turn-based science game for Linux x86-64 &nbsp;·&nbsp; <a href="https://piestyx.dev/">piestyx.dev</a></p>
 
 **17 July 1997.** Kestrel Nine has come down on the ice. The air scrubber is dead.
 The thing growing in the glass is the only reason you’re still breathing.
@@ -59,7 +59,7 @@ have watched the plant fall from 38 to 24 and blamed the cut. Left alone,
 it did considerably worse. Now look at how far you still are from 60.
 
 Why 38 when the live gauge reads 43? The slide has its own sensor.
-I gave both wells the same instrument error at each step, so much of
+Both wells share the same instrument error at each step, so much of
 that error cancels when you compare them.
 The live tank is still at tick zero. What you do with it is up to you.
 
@@ -138,7 +138,7 @@ choose a well and a channel, then press **Enter**. The graft takes that
 one value from **step six**, even if you’re looking at an earlier step.
 Everything else stays in the present and the tank advances one tick.
 
-I’ve left you a flight where I’ve already made a rather expensive mistake.
+I’ve included a flight that starts just after a rather expensive mistake.
 The old drop is in the notebook. Can you get the fungus back and still
 save the plant?
 
@@ -185,24 +185,24 @@ To resume, use the name it printed.
 ./xenolab --open xeno-0123456789abcdef.xlog
 ```
 
-I keep the original intact. An unfinished flight continues in a new file.
+The original stays intact. An unfinished flight continues in a new file.
 A completed flight opens on its report. Press **B** to inspect the slides
 or **T** to step through your decisions. If the console warns that recording
 has failed, you can keep playing but your progress may be lost.
 
 ## What runs on your machine
 
-I’ve put the complete [game source](src/) here so you can inspect it and
-build it yourself. The executable is hand-written x86-64 assembly, right
-down to the lettering on the controls. It uses Linux system calls and talks
-to your local display over a Unix socket. The [display code](src/x11.s)
-reads your X11 authorisation file to open the window. The
-[recorder](src/log.inc) writes the flight files. There’s no account,
-telemetry, internet connection or external game data to download.
-The downlink is part of the story.
+I’ve included the complete [game source](src/) so you can inspect it
+and build it yourself. The Linux version uses x86-64 assembly for the
+simulation, graphics and controls.
 
-You can check a recording without opening a window, or run the same tests
-I use for the release.
+The game makes Linux system calls directly. The [display code](src/x11.s)
+reads your X11 authorisation file and connects to your local display over
+a Unix socket. The [recorder](src/log.inc) saves your flights locally.
+You can play offline. There’s no account or telemetry, and the downlink
+is part of the story.
+
+You can check a recording or run the release tests without opening a window.
 
 ```sh
 ./xenolab --replay docs/flights/42.xlog
