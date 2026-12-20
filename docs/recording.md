@@ -1,0 +1,166 @@
+[Xenolab v1.0 · Flight manual](../README.md) / [Inside Xenolab](README.md)
+
+# The flight recorder
+
+I wanted to be able to send someone a flight and ask what they’d have done
+at tick seven. A seed gives you the same crash. A recording gives you the
+decisions, readings and experiments that followed it.
+
+## Pick up a flight
+
+```sh
+./xenolab --open docs/flights/second-chance.xlog
+```
+
+I check the recording before opening the window. If the flight is still in
+progress, the game copies the verified history to a new `xeno-*.xlog` in
+your current directory and prints the name to standard error. You can
+open the original again to try a different rescue.
+
+A finished flight opens on its report. Review it with **B** and **T** or
+press **R** to fly the same seed again. Reviewing a completed flight creates
+no new file until you start another flight.
+
+## Run an experiment without a window
+
+Try this short experiment in the project folder. Pick a new filename
+if `example.xlog` already exists.
+
+```sh
+./xenolab --run 42 's6+0 p1 d' example.xlog
+./xenolab --replay example.xlog
+./xenolab --open example.xlog
+```
+
+I’ve tested a cut, predicted more plant in the treated well, published
+the result and bought a dose. That’s three events, two actions and
+**zero ticks** in the live tank. Leave the filename off `--run` to print
+the results without creating a recording.
+
+### The script alphabet
+
+Spaces between operations are optional. Use lower case. A rejected
+operation stops the script with exit status 2 and leaves any recorded
+prefix intact. That includes a spare wait after you’ve already won.
+
+| Script | What happens |
+| --- | --- |
+| `0`–`8` | Apply the corresponding [lab action](../README.md#controls) once |
+| `9`, `c` | Biological or chemical scan |
+| `s6+0` | Test treatment 6 on a current drop. Pin plant higher in B than in A |
+| `@0s6-0` | Test a drop from tick 0. Pin plant lower. The chosen tick must be earlier than the current tick |
+| `p1` | Publish slide 1. I number slides 1–3 in the order you made them |
+| `g1a2` | Graft fungus from step six of slide 1, well A |
+| `d`, `m`, `k` | Buy a dose, mend the seal or calibrate. Calibration uses **A** in the graphical notebook |
+
+For a test, choose treatment **1–8**, a direction (`+` or `-`) and a
+prediction target (**0** plant, **1** bacteria, **2** toxin). You can’t pin
+bacteria for treatment 7 or toxin for treatments 4 and 5.
+
+For a graft, choose a slide, a well (`a` or `b`) and a channel.
+Grafts use the full order on the display, **0** plant, **1** bacteria,
+**2** fungus, **3** nutrient, **4** toxin. Watch that last digit.
+In a prediction, 2 means toxin. In a graft, 2 means fungus.
+
+### Reading the output
+
+The first line names the columns. Event zero is the moment of impact.
+I print the tick, actions **used**, hold, leak, outcome, supplies,
+instrument readings and error bounds after every accepted operation.
+The console shows actions **remaining**, so subtract `used` from 30.
+
+| Outcome | Meaning |
+| ---: | --- |
+| 0 | Flight in progress |
+| 1 | Habitat saved |
+| 2 | Out of actions |
+| 3 | Containment breached |
+
+The slide fields start at zero. After a test they describe the most
+recent slide, including step-six readings, the pinned difference
+(`last_delta` is B minus A) and its publication value (`award`).
+Publishing an older result changes your credits without replacing those
+columns. I print state hashes in hexadecimal.
+
+## Checking a recording
+
+`--replay` reconstructs the starting state from the seed, checks the initial
+hash, then checks each event number, operation and resulting hash.
+It stops on the first difference. A bad rules identifier, inconsistent
+length or extra bytes also fail verification. I use these hashes to catch
+a replay going out of step. They don’t authenticate a file or its author.
+
+The recorder creates files exclusively with owner-only permissions.
+It appends each record before updating the count in the header. An
+interrupted write can leave a file that fails verification. I don’t try
+to repair a partial recording. If a write fails during graphical play,
+the console warns you and lets you continue. Scripted recording reports
+the failure and stops.
+
+### Binary layout
+
+The [recorder](../src/log.inc) uses little-endian integers. The 32-byte
+header starts with the eight ASCII bytes `XLAB01R2`, followed by three
+unsigned 64-bit values for seed, initial hash and record count.
+Each 16-byte record holds a 32-bit operation, a 32-bit one-based event
+number and the resulting 64-bit hash.
+
+| Operation | Stored value |
+| --- | --- |
+| Lab | 0–10 in menu order |
+| Slide | 8 + 8 × treatment + 2 × target + higher bit. Add 256 × (tick + 1) for an archived drop |
+| Publish | 80 + zero-based slide index |
+| Graft | 83 + 10 × zero-based slide index + 5 × well + channel. A is zero |
+| Calibrate, mend, buy dose | 113, 114, 115 |
+
+I store the operation after input handling. Clicking a button and using its
+shortcut can produce identical recordings. Browsing, animation and rejected
+requests leave no events.
+
+In [engine.inc](../src/engine.inc), `snapshot` runs 64-bit FNV-1a over
+the bytes from `game` up to `game_end`, including the previous hash
+(initially zero). I clear this region at the start of a flight. It contains
+no addresses. It includes the recipe, culture and hidden state, measurements,
+progress, budgets, last operation, repairs, pins, slide readings, graft
+material and publication flags. I rebuild the archive and trace from
+successive states. Drawing buffers, clocks, filenames and file descriptors
+stay outside that region.
+
+## Following the assembly
+
+I assemble five units with GNU `as --64` in Intel syntax.
+[main.s](../src/main.s) includes the engine, recorder, drawing primitives,
+controls, screens, radio text and entry point. The remaining units handle
+the [world](../src/world.s), [specimen](../src/specimen.s),
+[radio graphics](../src/signal.s) and [window](../src/x11.s).
+
+- Integer arguments use RDI, RSI, RDX, RCX, R8 and R9. Results use RAX.
+  Preserve RBX, RBP and R12–R15 and keep the direction flag clear.
+  Private helpers need only eight-byte stack alignment. Linux system calls
+  use R10 for the fourth argument and clobber RCX and R11.
+- `new_game(seed)` starts a flight. `apply(op)` returns zero on success.
+  The [world routines](world.md#assembly-interface) use caller-owned buffers.
+- `x11_run(envp)` calls `ui_ready()` after setup. `ui_key(key, x, y)`
+  returns one to quit. `ui_draw()` fills the 640 × 360 framebuffer.
+  `specimen(x, y, radius, observation, frame, appearance)` sees the
+  measured channels. `signal_art(stage, frame)` draws the downlink.
+
+### Reproducing a screen
+
+I use two headless commands to exercise the graphical controls. Both take
+a string of keys. Use `_` for Enter, `~` for Esc and `!` for an extra draw.
+In the lab and experiment views, `h j k l` stand for left, down, up and right.
+Quote the string so your shell preserves spaces and punctuation.
+
+```sh
+mkdir -p build
+./xenolab --frame 42 's_ ' 1 > build/slide.bgrx
+./xenolab --drive 42 's_ pd' 7 build/keys.xlog
+./xenolab --replay build/keys.xlog
+```
+
+`--frame SEED KEYS FRAMES` writes a single raw 640 × 360 BGRX image to
+standard output after the final draws. It draws at least once.
+`--drive SEED KEYS GAP FILE` records one flight with the requested number
+of draws after each key. It refuses a restart. Both draw counts accept
+0–10,000. The two example recordings above should be byte-for-byte identical.
