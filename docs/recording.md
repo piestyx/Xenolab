@@ -1,4 +1,4 @@
-[Xenolab v1.0 · Flight manual](../README.md) / [Inside Xenolab](README.md)
+[Xenolab v1.1 · Flight manual](../README.md) / [Inside Xenolab](README.md)
 
 # The flight recorder
 
@@ -18,8 +18,29 @@ your current directory and prints the name to standard error. You can
 open the original again to try a different rescue.
 
 A finished flight opens on its report. Review it with **B** and **T** or
-press **R** to fly the same seed again. Reviewing a completed flight creates
+press **R** to retry the seed or the rescue handover. Reviewing a completed flight creates
 no new file until you start another flight.
+
+### Finding a recording on the deck
+
+Each time you visit the deck, Xenolab looks in the working directory for
+regular files named `xeno-` followed by 16 lower-case hexadecimal digits
+and `.xlog`. The [file list](../src/catalog.inc) skips symbolic links. It
+selects up to 64 recent candidates by header, length and modification time,
+then verifies them by replay. The first eight digits of the filename appear
+beside each row. A file that fails verification stays on disk and off the
+list. Use `--replay` to check it yourself.
+
+**C · Continue** offers the latest unfinished flight. If all its decisions
+match the start of a newer finished flight with the same seed and rescue
+marker, Continue skips that earlier copy. You can still open it from
+**L · Flight Records**. I use that to try a different treatment at a
+turning point. Looking at the trace costs nothing. The first accepted
+move creates a new recording with the verified history and your new move.
+
+The six lights come from successful rescues, including older recordings
+outside the list. There’s no separate progress file. Keep the recordings
+if you move your game to a new folder.
 
 ## Run an experiment without a window
 
@@ -100,10 +121,19 @@ the failure and stops.
 ### Binary layout
 
 The [recorder](../src/log.inc) uses little-endian integers. The 32-byte
-header starts with the eight ASCII bytes `XLAB01R2`, followed by three
+header starts with an eight-byte ASCII identifier, followed by three
 unsigned 64-bit values for seed, initial hash and record count.
 Each 16-byte record holds a 32-bit operation, a 32-bit one-based event
 number and the resulting 64-bit hash.
+
+| Identifier | What it means |
+| --- | --- |
+| `XLAB01R2` | Ordinary expeditions, including First Flight and v1.0 recordings. The lesson prompts stay out of the file. |
+| `XLAB01M1` to `XLAB01M6` | A rescue, starting at the crash. The seed and first operations must match the [crew’s flight](../src/rescue.inc). The usual state checks cover every event, including the crew’s. |
+
+That distinction matters on flight 18. The bundled `second-chance.xlog`
+and rescue **m2** reach the same tank. Retrying the former starts at
+impact. Retrying **m2** puts you back after the cut.
 
 | Operation | Stored value |
 | --- | --- |
@@ -128,7 +158,9 @@ stay outside that region.
 
 ## Following the assembly
 
-The [Makefile](../Makefile) assembles five units with GNU `as --64` in Intel syntax.
+The [Makefile](../Makefile) assembles five units with GNU `as --64 -march=generic64`
+in Intel syntax. The linker drops local symbols from the executable with
+`-x`. The object files in `build/` keep their labels.
 [main.s](../src/main.s) includes the engine, recorder, drawing primitives,
 controls, screens, radio text and entry point. The remaining units handle
 the [world](../src/world.s), [specimen](../src/specimen.s),
@@ -164,3 +196,6 @@ standard output after the final draws. It draws at least once.
 `--drive SEED KEYS GAP FILE` records one flight with the requested number
 of draws after each key. It refuses a restart. Both draw counts accept
 0–10,000. The two example recordings above should be byte-for-byte identical.
+Both commands accept `m1` through `m6` in place of the seed. For example,
+`./xenolab --frame m4 'z' 12 > build/tape.bgrx` shows the fourth crew’s tape.
+`--run` always takes a numeric seed and starts at impact.

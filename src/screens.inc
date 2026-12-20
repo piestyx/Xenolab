@@ -7,7 +7,7 @@
 .endm
 .section .rodata
 .balign 8
-views: .quad lab_view,pin_view,twin_view,book_view,graft_view,trace_view,guide_view,entry_view,end_view,radio_view
+views: .quad lab_view,pin_view,twin_view,book_view,graft_view,trace_view,guide_view,entry_view,end_view,radio_view,deck_view,calls_view,files_view
 alerts:
     item ""
     item "RUN SEALED. R RETRY OR N NEW SEED."
@@ -22,6 +22,10 @@ alerts:
     item "ENTER A DECIMAL SEED FROM 0 TO 18446744073709551615."
     item "CHOOSE A TREATMENT 1-8 BEFORE YOU LOAD A SLIDE."
     item "NO RECORD. SELECT A TREATMENT AND PRESS S IN LAB."
+    item "PRESS R AGAIN TO RETRY FROM THE CREW HANDOVER."
+    item "NO LIVE FLIGHT. TRY F FOR A GUIDED LANDING."
+    item "RECORD CHANGED OR UNAVAILABLE. LIST REFRESHED."
+    item "LOG FAILED. PRESS X AGAIN TO LEAVE WITHOUT SAVING."
 titles:
     item "LIVE HABITAT"
     item "PIN PREDICTION"
@@ -33,6 +37,9 @@ titles:
     item "NEW FLIGHT"
     item "FLIGHT REPORT"
     item "DOWNLINK"
+    item "FLIGHT DECK"
+    item "RESCUE CALLS"
+    item "FLIGHT RECORDS"
 names:
     item "PLANT"
     item "BACTERIA"
@@ -84,7 +91,7 @@ descriptions:
     item "SHARPEN NUTRIENT AND TOXIN THIS TICK."
 # Each cap carries a gold key and an ivory function.
 .macro button key,what
-    .quad .Lkey\@,.Lwhat\@
+    .long .Lkey\@,.Lwhat\@
     .pushsection .rodata.str1.1,"aMS",@progbits,1
 .Lkey\@: .asciz "\key"
 .Lwhat\@: .asciz "\what"
@@ -142,6 +149,38 @@ buttons:
     button "T","TRACE"
     button "ESC","RETURN"
 
+    button "UP","PREVIOUS"
+    button "DN","NEXT"
+    button "ENTER","SELECT"
+    button "?","MANUAL"
+    button "Q","QUIT"
+    button "UP","PREVIOUS"
+    button "DN","NEXT"
+    button "ENTER","TAKE OVER"
+    button "H","HINT"
+    button "ESC","DECK"
+    button "UP","PREVIOUS"
+    button "DN","NEXT"
+    button "ENTER","OPEN"
+    button ">","NEXT PAGE"
+    button "ESC","DECK"
+    # Sealed twin wells, notebook and trace, in review_rows order.
+    button "R","REPLAY"
+    button "T","TRACE"
+    button "V","RADIO"
+    button "B","NOTEBOOK"
+    button "ESC","REPORT"
+    button "ENTER","VIEW PAIR"
+    button "<","PREVIOUS"
+    button ">","NEXT"
+    button "T","TRACE"
+    button "ESC","REPORT"
+    button "<","EARLIER"
+    button ">","LATER"
+    button "UP DN","CHANNEL"
+    button "B","NOTEBOOK"
+    button "ESC","REPORT"
+
 .text
 console:
     bar 0,0,640,31,INK
@@ -150,6 +189,13 @@ console:
     panel 14,2,612,26
     bolt 3,10
     bolt 628,10
+    cmp dword ptr [page],DECK
+    je .Lmark
+    bar 20,6,55,17,RAIL
+    txt 28,11,GOLD,"X MENU"
+    txt 89,11,WHITE,"XENOLAB"
+    jmp .Lheading
+.Lmark:
     # Flight mark
     mov ecx,14
 1:  mov eax,ecx
@@ -168,10 +214,23 @@ console:
     txt 50,9,0x554b42,"XENOLAB",2
     txt 50,8,WHITE,"XENOLAB",2
     txt 51,8,WHITE,"XENOLAB",2
+.Lheading:
     bar 145,7,1,15,STEEL
     mov eax,[page]
-    label 158,11,MINT,[titles+rax*8]
+    cmp eax,LAB
+    jne 1f
+    cmp dword ptr [incident],0
+    je 1f
+    call transcript
+    small_label 152,11,MINT,[rax]
+    jmp 2f
+1:  label 158,11,MINT,[titles+rax*8]
+2:
     bar 260,7,1,15,STEEL
+    cmp dword ptr [page],DECK
+    je deck_header
+    cmp dword ptr [page],FILES
+    je deck_header
     txt 273,11,COOL,"SEED"
     mov rax,[seed]
     mov edi,306
@@ -203,14 +262,15 @@ footer:
     bar 0,321,640,39,0x111827
     bar 0,322,640,1,0x7d8191
     bar 1,323,638,34,0x242a3a
-    imul r12d,[page],80
+    call key_row
+    imul r12d,ecx,40             # five pairs of 32-bit label addresses
     add r12d,offset buttons
     mov r13d,6
 1:  coords r13d,325,124,31
     call keycap
     # Center the two legends as a group.
-    mov rsi,[r12]
-    mov rdi,[r12+8]
+    mov esi,[r12]
+    mov edi,[r12+4]
     xor ecx,ecx
 2:  cmp byte ptr [rsi+rcx],0
     je 3f
@@ -224,10 +284,10 @@ footer:
 4:  imul ecx,ecx,3
     lea r14d,[r13+56]
     sub r14d,ecx
-    label r14d,336,GOLD,[r12]
+    small_label r14d,336,GOLD,[r12]
     lea r14d,[rax+12]
-    label r14d,336,WHITE,[r12+8]
-    add r12,16
+    small_label r14d,336,WHITE,[r12+4]
+    add r12,8
     add r13d,126
     cmp r13d,636
     jb 1b
@@ -539,7 +599,20 @@ lab_view:
     txt 266,300,LIME,"/3"
     jmp 8f
 9:  txt 213,300,COOL,"HOLD 0/3"
-8:  pop r15
+8:  cmp dword ptr [crew_tape],0
+    je 9f
+    panel 9,201,304,58
+    call transcript
+    mov ebx,eax
+    cmp dword ptr [crew_tape],1
+    jne 1f
+    txt 22,211,GOLD,"CREW TAPE   /   Z AGAIN FOR A HINT"
+    jmp 2f
+1:  add ebx,8
+    txt 22,211,MINT,"RECOVERY HINT   /   Z TO CLOSE"
+2:  small_label 22,227,WHITE,[rbx+4]
+    small_label 22,240,FOG,[rbx+8]
+9:  pop r15
     pop r14
     pop r13
     pop r12
@@ -1177,7 +1250,7 @@ trace_view:
     txt 406,273,GOLD,"TRANSFERRED"
     jmp 9f
 8:  txt 344,273,COOL,"READINGS AS SEEN IN FLIGHT. SCALE 0-100."
-9:  txt 344,292,MINT,"< > SCRUB     UP/DOWN CHANGE CHANNEL"
+9:  txt 344,292,MINT,"< > SCRUB     0 START     UP/DOWN CHANNEL"
     panel 16,289,292,28
     txt 61,299,GOLD,"PLAYBACK    /    HABITAT PAUSED"
     pop r15
@@ -1201,7 +1274,7 @@ entry_view:
     jnz 1f
     bar eax,184,10,2,GOLD
 1:  txt 339,211,GOLD,"ENTER STARTS A FRESH RUN."
-    txt 339,229,FOG,"ESC RETURNS TO YOUR CURRENT RUN."
+    txt 339,229,FOG,"ESC CANCELS WITHOUT STARTING A FLIGHT."
     txt 339,265,MINT,"TRY 42 OR 18. WATCH THE FUNGUS."
     ret
 
@@ -1273,10 +1346,10 @@ guide_view:
     guide_line FOG,"A CALIBRATES. REPAIRS AFFECT FUTURE USE."
     guide_line MINT,""
     guide_line MINT,"T TRACE   N NEW SEED   Q QUIT   ESC BACK"
-    guide_line MINT,"RUN ENDED? R RETRIES THE SAME SEED."
+    guide_line MINT,"X DECK   Z CREW TAPE   R RETRY ON REPORT"
 .Lmanual_done:
     panel 15,288,292,29
-    txt 38,299,GOLD,"KESTREL   /   FLIGHT 09   /   1997   V1.0"
+    txt 38,299,GOLD,"KESTREL   /   FLIGHT 09   /   1997   V1.1"
     pop r12
     ret
 
@@ -1286,6 +1359,24 @@ end_view:
     cmp dword ptr [outcome],1
     jne .Lfailed
     txt 339,50,LIME,"HABITAT SAVED",2
+    cmp dword ptr [incident],0
+    je 1f
+    cmp dword ptr [incident],6
+    jne 2f
+    call locks
+    cmp eax,3
+    je 2f
+    txt 339,79,WHITE,"THE SIXTH SHIP IS BURIED UNDER THE ICE."
+    txt 339,93,FOG,"VOICE 3 IS STILL LOST IN THE STATIC."
+    jmp .Lreport
+2:
+    call transcript
+    push rax
+    small_label 339,79,WHITE,[rax+20]
+    pop rax
+    small_label 339,93,FOG,[rax+24]
+    jmp .Lreport
+1:
     call locks
     cmp eax,3
     je .Lperfect
@@ -1312,7 +1403,11 @@ end_view:
 .Lpower:
     txt 339,50,RED,"POWER LOST",2
     txt 339,79,WHITE,"THE LAST LAMP GOES OUT."
-    txt 339,93,FOG,"TRY TESTING THE LAMP OR A DIFFERENT CUT."
+    cmp dword ptr [incident],0
+    je 1f
+    txt 339,93,FOG,"RETRY THE HANDOVER. Z OPENS THE CREW TAPE."
+    jmp .Lreport
+1:  txt 339,93,FOG,"TRY TESTING THE LAMP OR A DIFFERENT CUT."
 .Lreport:
     bar 339,111,279,1,RAIL
     txt 339,124,COOL,"ECOLOGY"
@@ -1336,7 +1431,7 @@ end_view:
     num 559,201,RED,[reading+16]
     bar 339,220,279,1,RAIL
     txt 339,235,MINT,"B REVIEW SLIDES   T SCRUB DECISIONS"
-    txt 339,251,FOG,"R SAME CRASH      N NEW SEED     V DOWNLINK"
+    txt 339,251,FOG,"R RETRY           N NEW SEED     V DOWNLINK"
     txt 339,281,COOL,"STATE"
     mov rax,[chain]
     mov edi,offset tube
@@ -1351,7 +1446,13 @@ end_view:
     jne 1b
     label 388,281,FOG,"offset tube"
     panel 15,288,292,29
-    txt 54,299,GOLD,"BLACK BOX    /    FLIGHT SEALED"
+    cmp dword ptr [incident],0
+    je 1f
+    txt 26,299,MINT,"RESCUE   /"
+    call transcript
+    small_label 107,299,GOLD,[rax]
+    ret
+1:  txt 54,299,GOLD,"BLACK BOX    /    FLIGHT SEALED"
     ret
 
 # Interpretations depend exclusively on the selected pair's visible readings.

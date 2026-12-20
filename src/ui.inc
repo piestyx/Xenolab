@@ -10,10 +10,17 @@
 .equ ENTRY,7
 .equ ENDING,8
 .equ RADIO,9
+.equ DECK,10
+.equ CALLS,11
+.equ FILES,12
 .section .bss
 frame: .skip 4
 ui_reset:
 page: .skip 4
+incident: .skip 4
+lesson: .skip 4
+crew_tape: .skip 4
+fork_pending: .skip 4
 prior: .skip 4
 pick: .skip 4
 pin: .skip 4
@@ -35,23 +42,43 @@ entry: .skip 24
 ui_end:
 .text
 resume_ui:
+    call restore_game
+    jmp start_window
+restore_game:
+    call clear_ui
+    mov eax,[detected_case]
+    mov [incident],eax
+    cmp dword ptr [reopen],2
+    jne 1f
+    cmp dword ptr [outcome],0
+    jne 1f
+    mov dword ptr [fork_pending],1
+1:
+    mov dword ptr [age],12
+    cmp dword ptr [outcome],0
+    je begin_flight
+    mov dword ptr [page],ENDING
+    jmp begin_flight
+
+ui_new:
+    push rdi
+    call clear_ui
+    pop rdi
+    call new_game
+begin_flight:
+    cmp dword ptr [frame],0
+    jne ui_ready
     call housing
     inc dword ptr [frame]
-    mov dword ptr [age],12
-    mov dword ptr [pick],6
-    cmp dword ptr [outcome],0
-    je start_window
-    mov dword ptr [page],ENDING
-    jmp start_window
-ui_new:
-    # --drive represents one flight. A restart would silently split its log.
+    jmp handled
+
+clear_ui:
+    # A driven log covers exactly one flight.
     cmp qword ptr [drive_path],0
-    je .Linit
+    je 1f
     cmp dword ptr [logfd],0
     jge exit_bad
-.Linit:
-    push rdi
-    call close_log
+1:  call close_log
     mov dword ptr [saved_error],0
     mov edi,offset ui_reset
     xor eax,eax
@@ -59,19 +86,16 @@ ui_new:
     rep stosb
     mov dword ptr [pick],6
     mov dword ptr [pin],1
-    pop rdi
-    call new_game
-    cmp dword ptr [frame],0
-    jne ui_ready
-    call housing
-    inc dword ptr [frame]
-    jmp handled
+    ret
 
-# Start the first recording after X11 setup. Retries reuse the open window.
+# Start the first recording after X11 setup. Browsing never opens a log.
 .global ui_ready
 ui_ready:
-    cmp dword ptr [outcome],0
+    cmp dword ptr [page],LAB
     jne handled
+    cmp dword ptr [fork_pending],0
+    jne handled
+record_flight:
     cmp dword ptr [no_save],0
     jne handled
     mov eax,318                    # getrandom, log filename only
@@ -99,10 +123,21 @@ commit_op:
     call apply
     test eax,eax
     jnz alert
-    call save_event
+    # A resumed flight can start with an assay or a purchase, not just a
+    # treatment in the lab. Fork only after the first accepted operation.
+    cmp dword ptr [fork_pending],0
+    je 1f
+    call record_flight
+    mov dword ptr [fork_pending],0
+1:  call save_event
     mov dword ptr [age],0
     cmp dword ptr [outcome],0
     je handled
+    cmp dword ptr [outcome],1
+    jne 1f
+    mov eax,[incident]
+    bts [rescued],eax
+1:
     mov dword ptr [page],ENDING
 handled:
     xor eax,eax
@@ -113,18 +148,68 @@ alert:
 
 .global ui_key
 ui_key:
-    mov dword ptr [warning],0
+    cmp dword ptr [saved_error],0
+    je 2f
     cmp edi,132
-    je click
+    jne 3f
+    cmp edx,31
+    jae 2f
+    cmp esi,146
+    jae 2f
+    mov edi,'x'
+3:  cmp edi,'x'
+    je 4f
+    cmp edi,27
+    jne 2f
+    cmp dword ptr [page],LAB
+    jne 2f
+4:  cmp dword ptr [warning],16
+    je enter_deck
+    mov eax,16
+    jmp alert
+2:  cmp edi,'r'
+    jne 1f
+    cmp dword ptr [warning],13
+    je restart
+1:  mov dword ptr [warning],0
+    cmp edi,132
+    je route_click
     cmp edi,'q'
     jne 1f
     mov eax,1
     ret
 1:  mov eax,[page]
+    cmp eax,DECK
+    jae menu_key
+    cmp edi,'x'
+    je enter_deck
     cmp eax,ENTRY
     je type_seed
     cmp edi,'?'
     je open_help
+    cmp eax,GUIDE
+    jne 1f
+    cmp edi,27
+    je restore
+    cmp dword ptr [prior],DECK
+    je manual
+    jmp after_coach
+1:  # Normalise navigation before offering it to the instructor.
+    cmp edi,'k'
+    jne 3f
+    mov edi,130
+3:  cmp edi,'j'
+    jne 3f
+    mov edi,131
+3:  cmp edi,'l'
+    jne 3f
+    mov edi,129
+3:  cmp edi,'h'
+    jne 3f
+    mov edi,128
+3:  cmp dword ptr [lesson],0
+    jne coach_key
+after_coach:
     cmp edi,'n'
     je new_seed
     cmp edi,'r'
@@ -133,6 +218,8 @@ ui_key:
     je animate
     cmp dword ptr [outcome],0
     jne restart
+    cmp dword ptr [incident],0
+    jne retry_prompt
     # A live retry goes through seed entry so an accidental R costs nothing.
     call seed_window
     mov rax,[seed]
@@ -152,20 +239,7 @@ ui_key:
     je open_book
     cmp edi,'t'
     je open_trace
-    # Standardise navigation.
-    cmp edi,'h'
-    jne 3f
-    mov edi,128
-3:  cmp edi,'l'
-    jne 4f
-    mov edi,129
-4:  cmp edi,'k'
-    jne 5f
-    mov edi,130
-5:  cmp edi,'j'
-    jne 6f
-    mov edi,131
-6:  cmp eax,LAB
+    cmp eax,LAB
     je at_lab
     cmp eax,RADIO
     je tuner
@@ -181,6 +255,9 @@ ui_key:
     je at_pin
     jmp handled
 restart:
+    mov edi,[incident]
+    test edi,edi
+    jnz case_launch
     mov rdi,[seed]
     jmp ui_new
 new_seed:
@@ -287,6 +364,15 @@ restore:
     mov [page],eax
     jmp handled
 back:
+    cmp eax,LAB
+    jne 1f
+    cmp dword ptr [crew_tape],0
+    je enter_deck
+    mov dword ptr [crew_tape],0
+    jmp handled
+1:
+    cmp eax,ENDING
+    je enter_deck
     cmp eax,ENTRY
     je restore
     cmp eax,GUIDE
@@ -377,7 +463,17 @@ cycle:
 3:  mov [rsi],eax
     ret
 at_lab:
-    cmp edi,13
+    cmp dword ptr [incident],0
+    je 1f
+    cmp edi,'z'
+    jne 2f
+    inc dword ptr [crew_tape]
+    cmp dword ptr [crew_tape],3
+    jb handled
+    mov dword ptr [crew_tape],0
+    jmp handled
+2:  mov dword ptr [crew_tape],0
+1:  cmp edi,13
     je apply_selected
     cmp edi,' '
     je wait_tick
@@ -599,7 +695,11 @@ print_paper:
     mov dword ptr [page],BOOK
     jmp handled
 at_trace:
-    cmp edi,13
+    cmp edi,'0'
+    jne 1f
+    mov dword ptr [cursor],0
+    jmp handled
+1:  cmp edi,13
     je home
     cmp edi,'s'
     je trace_sample
@@ -656,40 +756,24 @@ hotkeys:
 .ascii "\r\010cr\033"
 .ascii "rnbt?"
 .ascii "\200\201bt\033"
+.ascii "\202\203\r?q"
+.ascii "\202\203\rh\033"
+.ascii "\202\203\r\201\033"
+.ascii "rtvb\033"
+.ascii "\r\200\201t\033"
+.ascii "\200\201\203b\033"
+# In sealed flights exchange the controls that change state for review
+# shortcuts. The label painter and the mouse use the same row.
+review_rows:
+    .byte LAB,PIN,13,14,SPLICE,15,GUIDE,ENTRY,ENDING,RADIO,DECK,CALLS,FILES
 .text
-click:
-    cmp edx,323
-    jb 2f
-    lea eax,[rsi-5]
-    xor edx,edx
-    mov ecx,126
-    div ecx
-    cmp eax,4
-    ja handled
-    imul ecx,[page],5
-    add eax,ecx
-    movzx edi,byte ptr hotkeys[rax]
-    jmp ui_key
-2:  cmp dword ptr [page],LAB
-    jne handled
-    cmp esi,330
-    jb handled
-    cmp esi,624
-    ja handled
-    lea eax,[rdx-192]
-    xor edx,edx
-    mov ecx,13
-    div ecx
-    cmp eax,5
-    ja handled
-    cmp esi,478
-    jb 3f
-    add eax,6
-3:  cmp eax,11
-    ja handled
-    je prepare
-    mov [pick],eax
-    jmp handled
+key_row:
+    mov ecx,[page]
+    cmp dword ptr [outcome],0
+    je 1f
+    movzx ecx,byte ptr review_rows[rcx]
+1:  ret
+.include "src/pointer.inc"
 
 .global ui_draw
 ui_draw:
@@ -707,7 +791,9 @@ ui_draw:
     mov eax,[page]
     call [views+rax*8]
     call console
+    call pointer_draw
     call footer
+    call coach_draw
     cmp dword ptr [warning],0
     je 2f
     panel 159,292,322,26

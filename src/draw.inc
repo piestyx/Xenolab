@@ -94,20 +94,28 @@ rim:
 .long 0x207167,0x164442,0x091820,0x0b0f19,0x433f43,0x595058,0x332e3e,0x262635
 .long 0x444556,0x383e54,0x2d3342,0x222839,0x151a23,0x0c101c,0x35384a,0x514951,0x121621,0x06090d,0x050810
 .text
-# Small literal pool entries are placed in rodata at each use.
+# Let the linker fold identical legends and their common suffixes.
 .macro txt x,y,c,s,scale=1
-    .pushsection .rodata
+    .pushsection .rodata.str1.1,"aMS",@progbits,1
 .Lstr\@: .asciz "\s"
     .popsection
-    label \x,\y,\c,"offset .Lstr\@",\scale
+    mov ecx,offset .Lstr\@
+    label \x,\y,\c,rcx,\scale
 .endm
 .macro label x,y,c,ptr,scale=1
+    .ifnc \ptr,rcx
     mov rcx,\ptr
+    .endif
     mov edi,\x
     mov esi,\y
     mov edx,\c
     mov r8d,\scale
     call lettering
+.endm
+# Local addresses fit in 32 bits in this static image.
+.macro small_label x,y,c,ptr
+    mov ecx,\ptr
+    label \x,\y,\c,rcx
 .endm
 .macro num x,y,c,n,scale=1
     mov eax,\n
@@ -332,7 +340,10 @@ keycap:
     cmp r9d,17
     jbe 5f
     sub esi,0x050507
-5:  imul ebx,edi,0x312573
+5:  # The grain follows the pixel, independent of the linker's layout.
+    mov ebx,edi
+    sub ebx,offset fb
+    imul ebx,ebx,0x312573
     shr ebx,28
     imul ebx,ebx,0x010101
     add esi,ebx

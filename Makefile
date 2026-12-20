@@ -1,20 +1,22 @@
 AS = as
 LD = ld
-ASFLAGS = --64
-LDFLAGS = -static -z noexecstack --fatal-warnings
-VERSION = v1.0
+ASFLAGS = --64 -march=generic64
+LDFLAGS = -static -x -z noexecstack --fatal-warnings
+VERSION = v1.1
 PACKAGE = xenolab-$(VERSION)-linux-x86_64
 OBJ = build/main.o build/world.o build/specimen.o build/x11.o build/signal.o
-INCLUDES = src/engine.inc src/log.inc src/draw.inc src/ui.inc src/screens.inc src/radio.inc src/start.inc
+INCLUDES = src/engine.inc src/log.inc src/draw.inc src/ui.inc src/screens.inc src/radio.inc src/start.inc \
+           src/rescue.inc src/deck.inc src/coach.inc src/catalog.inc src/pointer.inc
 FLIGHTS = $(addprefix docs/flights/,42.xlog 18.xlog breach.xlog second-chance.xlog graft.xlog)
 MANUAL = docs/README.md docs/display.md docs/flight-tests.md docs/recording.md docs/world.md \
-         docs/graft.png docs/habitat.png docs/slide-42.png docs/trace.png docs/twin-well.png
+         docs/graft.png docs/habitat.png docs/slide-42.png docs/trace.png docs/twin-well.png \
+         docs/deck.png docs/rescues.png
 ART = $(addprefix docs/assets/,xenolab.svg xenolab.png xenolab-dark.svg xenolab-dark.png xenolab-light.svg) \
       $(addprefix docs/large/,xenolab.png xenolab-dark.png xenolab-light.png xenolab-dark.jpg xenolab-light.jpg)
 SOURCES = $(OBJ:build/%.o=src/%.s) $(INCLUDES) src/icon.inc
-TESTS = tests/display.py tests/game.py tests/test_world.py tests/lens.s tests/world.s
+TESTS = tests/display.py tests/game.py tests/test_world.py tests/catalog.py tests/pointer.py tests/rescues.py tests/lens.s tests/world.s
 
-.PHONY: all play test clean check-elf balance sweep dist
+.PHONY: all play test test-window clean check-elf balance sweep dist
 all: xenolab
 play: xenolab
 	./xenolab
@@ -36,7 +38,8 @@ check-elf: xenolab
 	    *) echo "Missing stack declaration"; exit 1;; \
 	  esac
 	@test "$$(./xenolab --version)" = "Xenolab $(VERSION)"
-	@echo "PASS  $(VERSION) static ELF with no imports and a non-executable stack"
+	@test "$$(wc -c < xenolab)" -lt 90000 || { echo "Executable exceeds the size budget"; exit 1; }
+	@echo "PASS  $(VERSION) static ELF ($$(wc -c < xenolab) bytes) with no imports and a non-executable stack"
 build/test_world: tests/world.s build/world.o
 	$(AS) $(ASFLAGS) -o build/test_world.o tests/world.s
 	$(LD) $(LDFLAGS) -o $@ build/test_world.o build/world.o
@@ -48,8 +51,12 @@ test: xenolab check-elf build/test_world build/test_lens
 	@echo "PASS  1000 microscope and 40 receiver boundary checks"
 	python3 tests/test_world.py
 	python3 tests/game.py
+	python3 tests/rescues.py
+	python3 tests/catalog.py
 	@for flight in $(FLIGHTS); do ./xenolab --replay "$$flight" >/dev/null || exit 1; done
 	@echo "PASS  bundled flights"
+test-window: xenolab
+	python3 tests/pointer.py
 balance: xenolab
 	python3 tests/game.py --balance
 sweep: build/test_world

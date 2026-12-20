@@ -21,6 +21,8 @@ badaction: .asciz "Invalid operation at event "
 header: .skip 32
 record: .skip 16
 saved_error: .skip 4
+detected_case: .skip 4
+bad_event: .skip 4
 replay_buf: .skip 1024
 line: .skip 512
 .text
@@ -174,6 +176,8 @@ start_log:
 1:
     mov [logfd],eax
     mov edi,eax
+    cmp dword ptr [fork_pending],0
+    jne .Lfork
     cmp dword ptr [event_no],0
     jne .Lfork
     mov rax,[magic]
@@ -190,7 +194,7 @@ start_log:
     # A verified continuation preserves the original log and starts a
     # second one from its byte-exact prefix.
     mov esi,offset replay_buf
-    mov edx,[event_no]
+    mov edx,[replay_buf+24]       # excludes the first move after Continue
     shl edx,4
     add edx,32
 .Lcommit_header:
@@ -234,14 +238,39 @@ io_fail:
     mov eax,1
     ret
 
-# rdi path; verify fresh simulation, compare after every accepted operation.
+# CLI verification prints rows. The flight deck uses the same verifier silently.
 replay:
+    call verify_file
+    test eax,eax
+    jz 1f
+    cmp eax,2
+    jne malformed
+    mov esi,offset divmsg
+    mov r12d,[bad_event]
+    jmp show_index
+1:  cmp dword ptr [reopen],0
+    jne resume_ui
+    mov esi,offset okmsg
+    call putout
+    jmp exit_ok
+
+# verify_file(path) -> 0 valid, 1 malformed, 2 divergence. On success the
+# game, trace, drops and replay_buf are ready for a byte-exact continuation.
+verify_file:
+    push rbp
+    push rbx
+    push r12
+    push r13
+    mov dword ptr [detected_case],0
     mov eax,2
     xor esi,esi
-    xor edx,edx
+    cmp dword ptr [reopen],2
+    jne 1f
+    mov esi,0x20900               # catalogue: local regular files only
+1:  xor edx,edx
     syscall
     test rax,rax
-    js malformed
+    js .Lmalformed
     mov edi,eax
     xor ebp,ebp
 1:  xor eax,eax
@@ -252,62 +281,72 @@ replay:
     cmp rax,-4
     je 1b
     test rax,rax
-    js malformed
+    js .Lread_failed
     jz 2f
     add ebp,eax
     cmp ebp,1024
-    jae malformed
-    jmp 1b
+    jb 1b
+.Lread_failed:
+    xor ebp,ebp
 2:  mov eax,3
     syscall
     cmp ebp,32
-    jb malformed
-    mov rax,[magic]
-    cmp [replay_buf],rax
-    jne malformed
+    jb .Lmalformed
     mov rbx,[replay_buf+24]
     cmp rbx,40
-    ja malformed
+    ja .Lmalformed
+    mov rax,[magic]
+    cmp [replay_buf],rax
+    je .Lrules_ok
+    call validate_case
+    test eax,eax
+    jnz .Lmalformed
+.Lrules_ok:
     mov rdi,[replay_buf+8]
     call new_game
     cmp dword ptr [reopen],0
     jne 5f
     call report_start
-5:
-    xor r12d,r12d
+5:  xor r12d,r12d
     mov rax,[chain]
     cmp [replay_buf+16],rax
-    jne divergent
+    jne .Ldivergent
     mov r13d,32
 3:  cmp r12d,ebx
     je 4f
     inc r12d
     add r13d,16
     cmp r13d,ebp
-    ja divergent
+    ja .Ldivergent
     cmp replay_buf[r13-12],r12d
-    jne divergent
+    jne .Ldivergent
     mov edi,replay_buf[r13-16]
     call apply
     test eax,eax
-    jnz divergent
+    jnz .Ldivergent
     mov rax,[chain]
     cmp replay_buf[r13-8],rax
-    jne divergent
+    jne .Ldivergent
     cmp dword ptr [reopen],0
     jne 3b
     call print_row
     jmp 3b
 4:  cmp ebp,r13d
-    jne malformed
-    cmp dword ptr [reopen],0
-    jne resume_ui
-    mov esi,offset okmsg
-    call putout
-    jmp exit_ok
-divergent:
-    mov esi,offset divmsg
-    jmp show_index
+    jne .Lmalformed
+    xor eax,eax
+    jmp .Lverified
+.Ldivergent:
+    mov [bad_event],r12d
+    mov eax,2
+    jmp .Lverified
+.Lmalformed:
+    mov eax,1
+.Lverified:
+    pop r13
+    pop r12
+    pop rbx
+    pop rbp
+    ret
 bad_op:
     mov esi,offset badaction
     mov r12d,[event_no]

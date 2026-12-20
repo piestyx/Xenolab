@@ -1,11 +1,11 @@
-[Xenolab v1.0 · Flight manual](../README.md) / [Inside Xenolab](README.md)
+[Xenolab v1.1 · Flight manual](../README.md) / [Inside Xenolab](README.md)
 
-# Two flights and a second chance
+# Two flights and six rescues
 
-**Spoilers for 42 and 18.** If you fancy working these out yourself, run
+**Spoilers for 42, 18 and the Second Chance rescue.** If you fancy working these out yourself, run
 the cut experiment on both flights before you read on. Everything in the
 first table is visible in the lab. I’ve put the hidden values in
-[the model notes](world.md).
+[the model notes](world.md). You can also [skip straight to the rescues](#rescue-flights).
 
 ## The plant reads 24. Do you cut?
 
@@ -82,6 +82,51 @@ the filename as needed. Use `--replay` instead for a text report.
 | [graft.xlog](flights/graft.xlog) | The same flight after the rescue |
 | [breach.xlog](flights/breach.xlog) | Ten rounds of sterilisation and a broken seal |
 
+## Rescue flights
+
+Each call puts you partway through a flight. I’d start with
+`./xenolab m1` and check what the crew left in the notebook and the trace.
+The numbers `m1` to `m6` select the calls. Entering the seed alone takes
+you back to the crash.
+
+<details>
+<summary>Show the six solutions and the keys to replay them</summary>
+
+| Call | What I’d look for | One way home |
+| --- | --- | --- |
+| **m1 · False Dawn** | Toxin reads 16 ± 5. Wait once and it drops to 11, yet the first lamp goes out. | Trust the lamp. Scan twice before the tank changes. |
+| **m2 · Second Chance** | The live fungus reads zero. Well A still reads 67. | [Graft from A](#a-second-chance), dose twice, raise UV and wait six ticks. |
+| **m3 · Borrowed Light** | Slide 1 shows the plant ahead by 9 under bright UV. Toxin is up by 9 too. | Switch off the lamp, give both doses straight away, then wait twice. Even one wait before dosing spoils this route. |
+| **m4 · Hairline Fracture** | Leak is 39. Cutting now breaks the seal. | Spend six credits on one repair and two doses. Raise UV, cut, dose twice, wait eight ticks and scan twice. |
+| **m5 · The Last Slide** | Test a feed. The plant reads 49 in A and 55 in B. Bacteria read 2 in both. | Predict more plant in B. Publish for three credits, buy a dose, dose twice, feed twice and wait four ticks. |
+| **m6 · Nobody Home** | At tick zero, before the purge, a dose on a slide leaves 7 bacteria in A and 12 in B. | Test that old drop. Pin bacteria higher in B for the third transmission. Publish, buy a dose, raise UV, dose twice, graft bacteria from B and wait eight ticks. |
+
+On the last call you can get the prediction wrong and still save both
+colonies. Leave out the graft on this route, though, and the power runs
+out with just two lamps lit.
+
+### Replay a rescue
+
+Run any of these from the game folder. `--drive` presses the keys for you
+without opening a window. Keep the spaces inside the quotes. Each is a
+wait. `_` presses Enter, `~` presses Esc, `j` moves down and `l` moves right.
+In the last line, `t0` opens the trace and jumps to tick zero.
+
+```sh
+./xenolab --drive m1 'c__' 1 dawn.xlog
+./xenolab --drive m2 'b_gjj_5__1_      ' 1 chance.xlog
+./xenolab --drive m3 '2_5__  ' 1 light.xlog
+./xenolab --drive m4 'bmdd~1_6_5__        9__' 1 fracture.xlog
+./xenolab --drive m5 '3s_pd~5__3__    ' 1 slide.xlog
+./xenolab --drive m6 't05sj_pd~1_5__b_gl_        ' 1 home.xlog
+```
+
+Use a fresh filename each time. For the last flight, try
+`./xenolab --open home.xlog` and press **V** for the downlink, or
+`./xenolab --replay home.xlog` for the event log.
+
+</details>
+
 ## What changed after testing
 
 With two doses in the starting kit, it was often quicker to ignore the
@@ -138,6 +183,11 @@ sequences with zero, one and seven draws between keys and compares the
 resulting files with the scripted flights. The suite also checks refused moves,
 damaged files, the first divergent event, all five recordings and a win
 that reaches leak 40 on the very last action.
+
+The [rescue tests](../tests/rescues.py) play all six calls at the same
+three drawing rates. Apart from the rescue marker, each recording must
+match a flight played from the crash. The tests also try each live action
+on its own on every call. Only False Dawn can be won that way.
 
 The [window tests](display.md#test-the-window) ran on Linux x86-64 under
 XWayland. They covered keyboard input, screenshots, a resumed rescue and

@@ -4,7 +4,7 @@
 
 <h1 align="center">Xenolab</h1>
 
-<p align="center"><strong>Flight manual &nbsp;·&nbsp; Kestrel 09 &nbsp;·&nbsp; v1.0</strong><br>
+<p align="center"><strong>Flight manual &nbsp;·&nbsp; Kestrel 09 &nbsp;·&nbsp; v1.1</strong><br>
 A single-player, turn-based science game for Linux x86-64 &nbsp;·&nbsp; <a href="https://piestyx.dev/">piestyx.dev</a></p>
 
 **17 July 1997.** Kestrel Nine has come down on the ice. The air scrubber is dead.
@@ -19,7 +19,7 @@ I wanted to make a game where finding out you were wrong could be the best thing
 that happened to you. You’ve got three microscope slides, one dose of antidote
 and thirty actions. I’d spend the first one checking the autopilot’s work.
 
-[Start playing](#start-playing) · [Your first slide](#your-first-slide) · [Controls](#controls) · [Save and resume](#save-and-resume) · [Inside the game](docs/README.md)
+[Start playing](#start-playing) · [Your first slide](#your-first-slide) · [Rescue calls](#rescue-calls) · [Controls](#controls) · [Save and resume](#save-and-resume) · [Inside the game](docs/README.md)
 
 ## Start playing
 
@@ -37,18 +37,27 @@ a local X11 or XWayland session. If the window is too big or too small,
 try `XENOLAB_SCALE=2 ./xenolab` for 1280 × 720.
 [Display settings and troubleshooting](docs/display.md)
 
-The first flight is **42**. Nothing in the tank changes while you think.
-Press **F1** or **?** for the manual at any point in the lab.
+I’d pick **F · First Flight** on the flight deck. The gold strips mark the
+controls you need for your first experiment on seed **42**. You’ll make
+the prediction yourself. After the first refill, the tank is yours.
+Press **I** to leave the lesson at any time and carry on with the same flight.
+
+Nothing in the tank changes while you think. Press **F1** or **?** for the
+manual in the lab. **X** returns to the deck.
+
+Already know your way around? **R** picks up the [rescue calls](#rescue-calls).
+**N** lets you enter a seed or roll one at random. You can also go straight
+to a fresh tank with `./xenolab 42`.
 
 ## Your first slide
 
-1. Leave **6 · Cut fungus** selected. Press **S**. In the live habitat,
-   **Enter** would already have made the cut.
+1. Leave **6 · Cut fungus** selected. Press **S**. The lesson protects you
+   from an early cut. In free play **Enter** applies it straight away.
 2. You’ve got two drops of the same culture. **A** is your control.
    **B** gets the cut. In six ticks, which will have more plant left?
    Use **← →** to pick higher or lower for B, then press **Enter** to commit.
-3. Watch the fronds, then press **↑** to look at toxin. **← →** lets you
-   walk back through the experiment. **Space** jumps to the end.
+3. Watch the fronds to step six, or press **Space** to jump there.
+   Press **↑** to look at toxin. **← →** lets you walk back through the experiment.
 4. Press **P** to publish. In the notebook, **D** buys another dose if
    you’ve earned two credits. **Esc** takes you back to the tank.
 
@@ -63,8 +72,40 @@ Both wells share the same instrument error at each step, so much of
 that error cancels when you compare them.
 The live tank is still at tick zero. What you do with it is up to you.
 
-**For your second flight, try `./xenolab 18`.** Run the same experiment.
-I’d love to know which number you look at first this time.
+**For your second flight, try `./xenolab 18`.** You can also press **F**
+on the guided flight’s report. Run the same experiment. I’d love to know
+which number you look at first this time.
+
+## Rescue calls
+
+Six more crews have come down on the ice. One has already made the cut.
+Another has a seal at **39 out of 40** and six credits to spend.
+The last crew can hear two voices on the radio. They’re asking about a third.
+
+![The distress receiver with False Dawn selected. The crew want to know why a HOLD lamp is lit.](docs/rescues.png)
+
+Press **R** on the deck, then **1–6** or click a call. **Enter** takes over.
+I’d read the tape before touching anything. The crew’s choices are still
+in **T · Trace**, their experiments are in **B · Notebook**, and you
+inherit exactly what they had left.
+
+| Call | The question I’d start with |
+| --- | --- |
+| **1 · False Dawn** | What does a lit lamp tell you that the gauge can’t? |
+| **2 · Second Chance** | Is there any fungus left anywhere on the ship? |
+| **3 · Borrowed Light** | What else grew under that lamp? |
+| **4 · Hairline Fracture** | How much of the seal can you afford to fix? |
+| **5 · The Last Slide** | Which prediction is worth spending the last slide on? |
+| **6 · Nobody Home** | When did you last have a healthy colony of bacteria? |
+
+**H** reveals a hint before launch. In the lab, press **Z** for the tape,
+again for the hint and once more to put it away. **R** on the report
+retries from the handover. If you’re still playing, press **R** twice
+in the lab to retry. You can launch a call directly with `./xenolab m1`
+through `./xenolab m6`.
+
+Each rescue lights one square on the flight deck. I’d go back and look
+at the ice once you’ve lit all six.
 
 ## Getting home
 
@@ -148,8 +189,10 @@ save the plant?
 
 ## Controls
 
-You can play the whole game on the keyboard. You can also click the lab
-list and the buttons along the bottom of the console.
+You can play with the keyboard or just the mouse. Click a treatment to
+select it, then **Apply** to use it. Try clicking a point on a graph, a
+row in the notebook or a value in the graft table. In the twin wells,
+click **UP** or **DN** below the left well to change the reading.
 
 | In the lab | Effect before the tank responds | Leak before repairs |
 | --- | --- | ---: |
@@ -169,24 +212,34 @@ list and the buttons along the bottom of the console.
 | Twin wells | **↑ ↓** reading, **← →** step, **Space** end, **R** replay, **P** publish, **G** graft |
 | Graft | **← →** well, **↑ ↓** channel, **Enter** transfer, **Esc** cancel |
 | **B** Notebook | Arrows choose a slide, **Enter** reopens it. **P** publishes. **D**, **M** and **A** buy immediately |
-| **T** Trace | **← →** event, **↑ ↓** reading, **1–8** treatment, **S** test the selected tick |
+| **T** Trace | **← →** event, **0** jump to impact, **↑ ↓** reading, **1–8** treatment, **S** test the selected tick |
 | **V** Downlink | **← →** tune, **Esc** return |
 | **N** New flight | Type a decimal seed. **Backspace** edits, **C** clears, **R** suggests a seed, **Enter** launches |
-| Flight report | **R** retries immediately. During live play **R** asks you to confirm the seed |
-| General | **F1** or **?** opens the guide, **← →** turns pages, **Esc** goes back, **Q** quits |
+| Flight report | **R** retries the same seed or rescue immediately. **B**, **T** and **V** let you review the flight |
+| General | **F1** or **?** opens the guide in the lab, **← →** turns pages, **Esc** goes back, **X** opens the deck, **Q** quits |
 
 ## Save and resume
 
-The recorder prints a filename like `xeno-0123456789abcdef.xlog` in your
-terminal and saves each accepted move as you play. **Q** closes the game.
-To resume, use the name it printed.
+The recorder saves each accepted move in the folder you launched Xenolab
+from. **Q** closes the game. Start it again in the same folder and press
+**C · Continue** for your latest unfinished flight.
+
+Use **L · Flight Records** to choose for yourself. Click a row or use
+**↑ ↓**, then **Enter**. **← →** turns pages. You can still pick an
+earlier branch here after you’ve finished its rescue. A resumed flight
+creates a new file on your first accepted move. The original stays intact.
+Continuing the lesson puts you back in free play.
+
+The deck lists up to 64 recent recordings. Keep the files with your wins
+to keep the rescue lights. For an older flight, a file a friend sent you
+or a v1.0 recording, use the filename directly.
 
 ```sh
 ./xenolab --open xeno-0123456789abcdef.xlog
 ```
 
-The original stays intact. An unfinished flight continues in a new file.
-A completed flight opens on its report. Press **B** to inspect the slides
+With `--open`, an unfinished flight gets a new file as soon as the window
+opens. A completed flight opens on its report. Press **B** to inspect the slides
 or **T** to step through your decisions. If the console warns that recording
 has failed, you can keep playing but your progress may be lost.
 
@@ -198,7 +251,8 @@ simulation, graphics and controls.
 
 The game makes Linux system calls directly. The [display code](src/x11.s)
 reads your X11 authorisation file and connects to your local display over
-a Unix socket. The [recorder](src/log.inc) saves your flights locally.
+a Unix socket. The [flight deck](src/catalog.inc) checks local recordings
+in the working directory. The [recorder](src/log.inc) saves your flights there.
 You can play offline. There’s no account or telemetry, and the downlink
 is part of the story.
 

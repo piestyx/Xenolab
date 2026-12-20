@@ -1,4 +1,4 @@
-[Xenolab v1.0 · Flight manual](../README.md) / [Inside Xenolab](README.md)
+[Xenolab v1.1 · Flight manual](../README.md) / [Inside Xenolab](README.md)
 
 # Setting up the display
 
@@ -64,6 +64,7 @@ window and captures what the player sees. It needs Python 3 and
 
 ```sh
 make
+make test-window
 python3 tests/display.py --seed 42 --scale 2 \
     shot=build/start.png f1 shot=build/help.png esc s enter space shot=build/slide.png
 ```
@@ -71,6 +72,15 @@ python3 tests/display.py --seed 42 --scale 2 \
 The driver finds the child window by process ID, checks the plant icon,
 sends events to that window, reads pixels with `XGetImage` and writes PNGs.
 At the end it requests a normal window close and checks the exit status.
+
+The [mouse tests](../tests/pointer.py) run in temporary folders under
+`build/`. They compare the recordings against scripted flights, including
+one that closes the game and comes back to finish a rescue. To capture the
+deck yourself, leave off `--seed` and use a fresh working directory.
+
+```sh
+python3 tests/display.py --cwd build/deck-test shot=build/deck.png r 4 h shot=build/hint.png
+```
 
 You can pass single characters, named keys such as `left`, `down`, `space`,
 `enter`, `backspace` and `esc`, or instructions such as `click=100,330`

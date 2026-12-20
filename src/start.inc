@@ -1,8 +1,9 @@
 .section .rodata
 version:
-    .asciz "Xenolab v1.0\n"
+    .asciz "Xenolab v1.1\n"
 usage:
-    .ascii "  ./xenolab [SEED]                     play on local X11\n"
+    .ascii "  ./xenolab                            open the flight deck on local X11\n"
+    .ascii "  ./xenolab SEED                       play a seed, or m1..m6 for a rescue\n"
     .ascii "  ./xenolab --run SEED SCRIPT [FILE]   print events, optionally record\n"
     .ascii "  ./xenolab --replay FILE              verify recording\n"
     .ascii "  ./xenolab --open FILE                verify, resume or review on X11\n"
@@ -10,12 +11,13 @@ usage:
     .ascii "  ./xenolab --drive SEED KEYS GAP FILE record UI keys with GAP frames between\n"
     .ascii "  ./xenolab --version                  print the game version\n"
     .ascii "  ./xenolab --help                     show this guide\n"
+    .ascii "Use m1..m6 for a rescue in --frame and --drive. --run takes a numeric seed.\n"
     .ascii "Scripts: 0 wait  1 UV high  2 low  3 feed  4 toxin  5 antidote  6 cut fungus\n"
     .ascii "         7 purge bacteria  8 sterilise  9 bio  c chem  k calibrate  m mend  d dose\n"
     .ascii "         s6+0 test 6, plant up (1 bacteria, 2 toxin), p1 publish slide 1,\n"
     .ascii "         @0s6+0 same test from archived tick 0 (must precede current tick),\n"
     .ascii "         g1b1 graft slide 1 well b bacteria (0..4 in display order).\n"
-    .asciz "Use ? in the lab for the flight manual. Default seed 42.\n"
+    .asciz "Use ? in the lab for the flight manual. X returns to the deck.\n"
 badseed: .asciz "Expected unsigned decimal seed (0..18446744073709551615)\n"
 arg_run: .asciz "--run"
 arg_replay: .asciz "--replay"
@@ -66,9 +68,13 @@ _start:
     mov rbp,rsp
     lea rax,[rbp+rbx*8+8]
     mov [envp],rax
-    mov r12d,42
     cmp ebx,1
-    je graphical
+    jne 1f
+    call housing
+    inc dword ptr [frame]
+    call enter_deck
+    jmp start_window
+1:
     .irp opt,help,ver,run,replay,open,frame,drive
         mov esi,offset arg_\opt
         call equal
@@ -77,12 +83,7 @@ _start:
     cmp ebx,2
     jne syntax
     mov rdi,[rbp+8]
-    call parse_u64
-    jc seed_err
-    mov r12,rax
-graphical:
-    mov rdi,r12
-    call ui_new
+    call start_selection
 start_window:
     mov rdi,[envp]
     call x11_run
@@ -139,10 +140,7 @@ render_cli:
     mov r13,rax
     mov dword ptr [no_save],1
     mov rdi,[rbp+16]
-    call parse_u64
-    jc seed_err
-    mov rdi,rax
-    call ui_new
+    call start_selection
     mov rdi,[drive_path]
     test rdi,rdi
     jz 6f

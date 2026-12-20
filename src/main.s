@@ -7,4 +7,8 @@
 .include "src/ui.inc"
 .include "src/screens.inc"
 .include "src/radio.inc"
+.include "src/rescue.inc"
+.include "src/catalog.inc"
+.include "src/deck.inc"
+.include "src/coach.inc"
 .include "src/start.inc"
