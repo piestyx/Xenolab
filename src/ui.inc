@@ -140,6 +140,7 @@ commit_op:
     call record_flight
     mov dword ptr [fork_pending],0
 1:  call save_event
+    call score_action
     mov dword ptr [age],0
     cmp dword ptr [outcome],0
     je handled
@@ -154,10 +155,17 @@ handled:
     ret
 alert:
     mov [warning],eax
+    call score_warning
     jmp handled
 
 .global ui_key
 ui_key:
+    cmp edi,'u'
+    jne 1f
+    call sound_switch
+    mov dword ptr [audio_notice],45
+    jmp handled
+1:
     cmp dword ptr [saved_error],0
     je 2f
     cmp edi,132
@@ -839,7 +847,8 @@ ui_draw:
     cmp dword ptr [clock],84
     jae 1f
     inc dword ptr [clock]
-1:  mov edi,offset fb
+1:  call score_view
+    mov edi,offset fb
     mov esi,offset metal
     mov ecx,640*360
     rep movsd
@@ -849,6 +858,11 @@ ui_draw:
     call pointer_draw
     call footer
     call coach_draw
+    cmp dword ptr [audio_notice],0
+    je 1f
+    dec dword ptr [audio_notice]
+    call flash_sound
+1:
     cmp dword ptr [warning],0
     je 2f
     panel 159,292,322,26

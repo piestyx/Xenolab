@@ -13,6 +13,7 @@
 .include "src/coach.inc"
 .include "src/daily.inc"
 .include "src/journal.inc"
+.include "src/sound.inc"
 .include "src/receiver.inc"
 .include "src/echo.inc"
 .include "src/debrief.inc"

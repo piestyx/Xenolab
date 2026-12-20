@@ -4,7 +4,7 @@
 
 <h1 align="center">Xenolab</h1>
 
-<p align="center"><strong>Flight manual &nbsp;·&nbsp; Kestrel 09 &nbsp;·&nbsp; v1.2</strong><br>
+<p align="center"><strong>Flight manual &nbsp;·&nbsp; Kestrel 09 &nbsp;·&nbsp; v2.0</strong><br>
 A single-player, turn-based science game for Linux x86-64 &nbsp;·&nbsp; <a href="https://piestyx.dev/">piestyx.dev</a></p>
 
 **17 July 1997.** Kestrel Nine has come down on the ice. The air scrubber is dead.
@@ -35,7 +35,12 @@ make
 Use a writable folder so the flight recorder can save your game. You’ll need
 a local X11 or XWayland session. If the window is too big or too small,
 try `XENOLAB_SCALE=2 ./xenolab` for 1280 × 720.
-[Display settings and troubleshooting](docs/display.md)
+
+**U** switches sound on or off. You can also click the sound indicator
+on the flight deck. For a quiet start use `XENOLAB_AUDIO=0 ./xenolab`.
+The lab works in silence if there’s no local PulseAudio or PipeWire-Pulse
+server.
+[Display and sound settings](docs/display.md)
 
 I’d pick **F · First Flight** on the flight deck. The gold strips mark the
 controls you need for your first experiment on seed **42**. You’ll make
@@ -66,6 +71,11 @@ from the lab. Your old recordings work too.
    you’ve earned two credits. **Esc** takes you back to the tank.
 
 ![Flight 42 at step six. The untreated plant reads 13 and the treated plant reads 24. Both have declined.](docs/slide-42.png)
+
+Listen to a step as it happens. The first note comes from **A** on the left,
+then **B** answers on the right. Higher readings give higher notes. At
+step six on this slide, the plant plays a rising pair. Switch to toxin
+and listen to the same instant again.
 
 The number that interests me here is **13**. If I’d only looked at B, I’d
 have watched the plant fall from 38 to 24 and blamed the cut. Left alone,
@@ -249,6 +259,11 @@ There’s another frequency in the journal. Press **V · Under the Ice**
 after identifying one, three and five ecologies. You don’t have to win a
 single flight to hear all three messages.
 
+The six keys under the message are live. Click them or use **1–6** to
+tap back on the glass. The numbers show the tune and the keys light up
+as it plays. Take as long as you like between notes. I’d pay attention
+to who plays first.
+
 ## Controls
 
 You can play with the keyboard or just the mouse. Click a treatment to
@@ -275,11 +290,12 @@ click **UP** or **DN** below the left well to change the reading.
 | Graft | **← →** well, **↑ ↓** channel, **Enter** transfer, **Esc** cancel |
 | **B** Notebook | Arrows choose a slide, **Enter** reopens it. **P** publishes. **D**, **M** and **A** buy immediately |
 | **T** Trace | **← →** event, **0** jump to impact, **↑ ↓** reading, **1–8** treatment, **S** test the selected tick |
+| Field journal | **V** opens Under the Ice. Use **← →** to tune and **1–6** to play. **J** returns to the journal |
 | **V** Downlink | **← →** tune, **Esc** return |
 | **N** New flight | Type a decimal seed. **Backspace** edits, **C** clears, **R** suggests a seed, **Enter** launches |
 | Flight report | **Y** opens the debrief. **R** retries the seed or rescue. **B**, **T** and **V** review the flight |
 | Flight deck | **C** continue, **F** lesson, **N** new seed, **R** rescues, **L** records, **D** daily flight, **J** journal |
-| General | **F1** or **?** opens the guide in the lab, **← →** turns pages, **Esc** goes back, **X** opens the deck, **Q** quits |
+| General | **U** toggles sound or retries the connection. **F1** or **?** opens the guide in the lab, **← →** turns pages, **Esc** goes back, **X** opens the deck, **Q** quits |
 
 ## Save and resume
 
@@ -311,11 +327,14 @@ has failed, you can keep playing but your progress may be lost.
 
 I’ve included the complete [game source](src/) so you can inspect it
 and build it yourself. The Linux version uses x86-64 assembly for the
-simulation, graphics and controls.
+simulation, graphics, controls and sound.
 
 The game makes Linux system calls directly. The [display code](src/x11.s)
 reads your X11 authorisation file and connects to your local display over
-a Unix socket. The [flight deck](src/catalog.inc) checks local recordings
+a Unix socket. The [synthesiser](src/sound.inc) makes the music and
+instrument sounds as you play. The [audio client](src/pulse.inc) sends
+them to your local desktop sound server through a second Unix socket.
+The [flight deck](src/catalog.inc) checks local recordings
 in the working directory. The [recorder](src/log.inc) saves your flights there.
 You can play offline. There’s no account or telemetry, and the downlink
 is part of the story.

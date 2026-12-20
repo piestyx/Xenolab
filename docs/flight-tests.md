@@ -1,4 +1,4 @@
-[Xenolab v1.2 · Flight manual](../README.md) / [Inside Xenolab](README.md)
+[Xenolab v2.0 · Flight manual](../README.md) / [Inside Xenolab](README.md)
 
 # Two flights and six rescues
 
@@ -226,9 +226,16 @@ calendar comparison covers the 146,097 days in a Gregorian cycle.
 The [daily score tests](../tests/calendar_flights.py) check the current
 week, the 20-action cutoff and what survives a restart.
 
+The [mixer tests](../tests/audio.py) compare the pitches in each ear with
+the readings on seeds 42 and 18. They also check fast scrubbing, changes
+of audio buffer size and rapid taps on the glass. The shortwave receiver
+accepts the same answers with sound off.
+
 The [window tests](display.md#test-the-window) ran on Linux x86-64 under
 XWayland. They covered keyboard input, screenshots, a resumed rescue and
-replay of the resulting files. Native Xorg, other window managers,
+replay of the resulting files. I captured stereo output through a private
+PipeWire-Pulse server with a virtual output. I haven’t tested standalone
+PulseAudio or physical speakers. Native Xorg, other window managers,
 power-loss recovery and the full seed range remain unverified. The figures
 above come from scripted runs. Independent player timings and win rates
 are still unknown.

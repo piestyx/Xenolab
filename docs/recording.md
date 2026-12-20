@@ -1,4 +1,4 @@
-[Xenolab v1.2 · Flight manual](../README.md) / [Inside Xenolab](README.md)
+[Xenolab v2.0 · Flight manual](../README.md) / [Inside Xenolab](README.md)
 
 # The flight recorder
 
@@ -46,7 +46,7 @@ if you move your game to a new folder.
 ### What the journal keeps
 
 The [journal](../src/journal.inc) reads completed flights, including
-v1.0 and v1.1 recordings. The lab identifies an ecology on the final
+v1.0, v1.1 and v1.2 recordings. The lab identifies an ecology on the final
 report, so an unfinished file never gives its ecology away. A rescue
 includes the experiments the crew ran before the handover.
 
@@ -187,16 +187,18 @@ the bytes from `game` up to `game_end`, including the previous hash
 no addresses. It includes the recipe, culture and hidden state, measurements,
 progress, budgets, last operation, repairs, pins, slide readings, graft
 material and publication flags. The engine rebuilds the archive and trace from
-successive states. Drawing buffers, clocks, filenames and file descriptors
+successive states. Sound, drawing buffers, clocks, filenames and file descriptors
 stay outside that region.
 
 ## Following the assembly
 
 The [Makefile](../Makefile) assembles five units with GNU `as --64 -march=generic64`
 in Intel syntax. The linker drops local symbols from the executable with
-`-x`. The object files in `build/` keep their labels.
+`-x`. The object files in `build/` keep their labels. The [linker script](../src/layout.ld)
+fits the ELF headers and the start of the code into one page. The constant
+tables are read-only. Data and stack are writable and non-executable.
 [main.s](../src/main.s) includes the engine, recorder, drawing primitives,
-controls, screens, radio text and entry point. The remaining units handle
+controls, screens, radio text, [mixer](../src/sound.inc) and entry point. The remaining units handle
 the [world](../src/world.s), [specimen](../src/specimen.s),
 [radio graphics](../src/signal.s) and [window](../src/x11.s).
 
@@ -208,7 +210,10 @@ the [world](../src/world.s), [specimen](../src/specimen.s),
   The [world routines](world.md#assembly-interface) use caller-owned buffers.
 - `x11_run(envp)` calls `ui_ready()` after setup. `ui_key(key, x, y)`
   returns one to quit. `ui_draw()` fills the 640 × 360 framebuffer.
-  `specimen(x, y, radius, observation, frame, appearance)` sees the
+- The [audio client](../src/pulse.inc) calls `mix_reset()` on stream creation.
+  `mix_frames(buffer, frames)` writes four bytes per stereo frame, left first.
+  Requests are limited to 4,096 frames. No audio state goes into a flight log.
+- `specimen(x, y, radius, observation, frame, appearance)` sees the
   measured channels. `signal_art(stage, frame)` draws the downlink.
 
 ### Reproducing a screen

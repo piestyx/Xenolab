@@ -1,6 +1,6 @@
 .section .rodata
 version:
-    .asciz "Xenolab v1.2\n"
+    .asciz "Xenolab v2.0\n"
 usage:
     .ascii "  ./xenolab                            open the flight deck on local X11\n"
     .ascii "  ./xenolab SEED                       play a seed, or m1..m6 for a rescue\n"
@@ -18,6 +18,7 @@ usage:
     .ascii "         s6+0 test 6, plant up (1 bacteria, 2 toxin), p1 publish slide 1,\n"
     .ascii "         @0s6+0 same test from archived tick 0 (must precede current tick),\n"
     .ascii "         g1b1 graft slide 1 well b bacteria (0..4 in display order).\n"
+    .ascii "U toggles sound. XENOLAB_AUDIO=0 starts silent.\n"
     .asciz "Use ? in the lab for the flight manual. X returns to the deck.\n"
 badseed: .asciz "Expected unsigned decimal seed (0..18446744073709551615)\n"
 arg_run: .asciz "--run"

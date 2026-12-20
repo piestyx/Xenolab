@@ -236,6 +236,9 @@ echo_link:
  .byte 151,155, 168,154, 167,145
  .byte 179,162, 185,154, 193,155
  .byte 0
+.pushsection .bss
+lit_point: .skip 4
+.popsection
 echo_points:
  .byte 115,204, 138,198, 152,211, 183,210, 201,188, 223,196
 .text
@@ -361,12 +364,12 @@ echo_art:
  add edi,eax
  lea edi,echo_glass[rdi*4]
  call .Lecho_lantern
- # Six beats, then two beats of silence.
- mov eax,r15d
- shr eax,3
- and eax,7
- cmp eax,ebx
+ # Follow the numbered pads from left to right, even when muted.
+ mov eax,7
+ sub eax,ebx
+ cmp eax,[lit_point]
  jne 3f
+ call .Lecho_lantern
  call .Lecho_lantern
 3: add esi,2
  dec ebx

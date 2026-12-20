@@ -36,9 +36,13 @@ sockpath:
 display_num:
     .equ socklen_base,display_num-sockaddr
     .zero 8
+.balign 4
 pollfd:
     .long -1
     .short 1,0                     # POLLIN
+audio_fd:                          # polled beside X11
+    .long -1
+    .short 1,0
 setup:
     .byte 'l',0
     .short 11,0,0,0,0
@@ -449,6 +453,8 @@ clock_ms:
     add rax,rcx
     ret
 
+.include "src/pulse.inc"
+
 x11_run:
     push rbp
     push rbx
@@ -716,6 +722,7 @@ x11_run:
     rep movsb
     tx reply,create_end-create+4096
     call ui_ready
+    call sound_setup
 
     # Pace complete swaps on a monotonic deadline, servicing queued input
     # between frames. Draw into a server-side pixmap to conceal stripe updates.
@@ -725,6 +732,13 @@ x11_run:
     jne .Lservice
     call clock_ms
     lea rbp,[rax+34]
+    cmp dword ptr [sound_mode],1
+    jne 1f
+    sub rax,[opening]
+    cmp rax,2000
+    jb 1f
+    call sound_fail
+1:
     call ui_draw
     lea r12,[fb]
     xor r13d,r13d                   # y, logical
@@ -821,7 +835,7 @@ x11_run:
     xor edx,edx                    # even a slow frame must service input
 .Lpoll:
     lea rdi,[pollfd]
-    mov esi,1
+    mov esi,2
     mov eax,7
     syscall
     cmp eax,-4
@@ -829,7 +843,12 @@ x11_run:
     test eax,eax
     js .Lio
     jz .Lframe
-    rx event,32
+    cmp word ptr [audio_fd+6],0
+    je 1f
+    call sound_read
+    cmp word ptr [pollfd+6],0
+    je .Lwait
+1:  rx event,32
     mov al,[event]
     and al,127
     jz .Lio
@@ -856,9 +875,16 @@ x11_run:
     je .Lquit
     jmp .Lwait
 .Lunmap:
+    call sound_close
     mov byte ptr [minimized],1
     jmp .Lwait
 .Lmap_notify:
+    cmp byte ptr [minimized],0
+    je .Lwait
+    cmp dword ptr [sound_mode],3
+    jae 1f
+    call sound_open
+1:
     mov byte ptr [minimized],0
     jmp .Lwait
 .Lfocus_out:

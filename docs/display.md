@@ -1,6 +1,6 @@
-[Xenolab v1.2 · Flight manual](../README.md) / [Inside Xenolab](README.md)
+[Xenolab v2.0 · Flight manual](../README.md) / [Inside Xenolab](README.md)
 
-# Setting up the display
+# Setting up the display and sound
 
 Xenolab draws the lab at **640 × 360** and scales it by a whole number.
 The window stays at that size for the flight. On a multi-monitor desktop,
@@ -56,6 +56,46 @@ frame in one copy. It aims for a frame every 34 milliseconds and pauses drawing
 when the window is unmapped. The simulation has its own clock, so a
 slow desktop costs you no turns.
 
+## Sound
+
+The sound control is at the top of the flight deck. Click it or press
+**U** anywhere. The setting lasts until you quit. To start with sound
+off, run `XENOLAB_AUDIO=0 ./xenolab`. To change the volume, look for
+**Xenolab** in your desktop mixer while sound is on.
+
+| Indicator | What it means |
+| --- | --- |
+| U SOUND ON | The desktop has accepted the playback stream. |
+| U MUTED | The stream is closed. Press **U** to reopen it. |
+| U TUNING | The game is waiting for the local audio service to reply. |
+| U RETRY SOUND | Sound is unavailable. You can keep playing and press **U** to try again. |
+
+The [audio client](../src/pulse.inc) uses the native PulseAudio protocol
+on `$XDG_RUNTIME_DIR/pulse/native`. That can be a standalone PulseAudio
+server or the PulseAudio service supplied by PipeWire. Check that the
+service is running in the same desktop session. A remote server, a custom
+`PULSE_SERVER` path or an ALSA device alone won’t work. The client relies
+on the local server accepting your user ID. It doesn’t read a sound
+server cookie, launch a helper or ask for microphone access.
+
+The [mixer](../src/sound.inc) generates signed 16-bit stereo samples at
+24 kHz. It asks for 80 ms of buffering and fills requests as the desktop
+consumes samples. The window polls both sockets. If a sound request fails,
+the lab stays open. Unmapping the window closes the stream. Mapping it again
+restores sound if it was on. Headless commands never open an audio socket.
+
+### Reading the slide by ear
+
+A note begins at 220 Hz for zero and rises by 5 Hz per point on the dial.
+A plays first, towards the left. B follows 133 ms later towards the right.
+The order also works in mono. If you scrub to another step or change the
+channel, the mixer drops any pending note from the old pair.
+
+On seed 42, try a cut and listen to plant at step six. Compare it with
+seed 18. The [audio tests](../tests/audio.py) measure both pitches against
+the printed readings on all five channels. I use the [offline test
+entry point](../tests/mix.s) to do that without opening a window.
+
 ## Test the window
 
 [This optional driver](../tests/display.py) plays through the actual
@@ -72,6 +112,12 @@ python3 tests/display.py --seed 42 --scale 2 \
 The driver finds the child window by process ID, checks the plant icon,
 sends events to that window, reads pixels with `XGetImage` and writes PNGs.
 At the end it requests a normal window close and checks the exit status.
+
+The [sound test](../tests/audio_window.py) runs a private stand-in for the
+audio server. It splits replies between packets, collects stereo samples
+and cuts the connection while the experiment is running. The resulting
+flight must still match the [original recording](flights/42.xlog).
+Both parts of `make test-window` leave your speakers quiet.
 
 The [mouse tests](../tests/pointer.py) run in temporary folders under
 `build/`. They compare the recordings against scripted flights, including

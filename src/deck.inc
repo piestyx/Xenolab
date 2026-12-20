@@ -55,6 +55,23 @@ route_click:
     mov edi,'x'
     jmp ui_key
 .Lheader_end:
+    mov eax,[page]
+    bt dword ptr [audio_headers],eax
+    jnc 3f
+    lea eax,[rsi-475]
+    cmp eax,92
+    jb 4f
+    jmp 2f
+3:  cmp dword ptr [audio_notice],0
+    je 2f
+    call sound_position
+    mov ecx,esi
+    sub ecx,eax
+    cmp ecx,66
+    jae 2f
+4:  mov edi,'u'
+    jmp ui_key
+2:
     cmp dword ptr [lesson],0
     je handled
     cmp dword ptr [lesson],3
@@ -87,6 +104,8 @@ route_click:
     cmp edx,323
     jae click
 .Lmenu_row:
+    cmp dword ptr [page],ECHO
+    je echo_click
     cmp dword ptr [page],DEBRIEF
     je debrief_click
     cmp dword ptr [page],JOURNAL
@@ -273,8 +292,8 @@ transcript:
 deck_header:
     txt 277,11,FOG,"KESTREL 09"
     txt 378,11,COOL,"17 JUL 1997"
-    txt 485,11,LIME,"LINK ONLINE"
-    txt 585,11,GOLD,"V1.2"
+    call sound_label
+    txt 585,11,GOLD,"V2.0"
     ret
 
 deck_view:

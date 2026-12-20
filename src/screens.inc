@@ -1364,7 +1364,7 @@ guide_view:
     guide_line WHITE,"A WAITS. B TREATS ONCE, THEN WAITS."
     guide_line WHITE,"THE SAME BIAS HITS BOTH WELLS. COMPARE"
     guide_line WHITE,"THE GAP. UP/DOWN SHOWS OTHER READINGS."
-    guide_line MINT,""
+    guide_line MINT,"HEAR A THEN B. HIGHER NOTE, HIGHER VALUE."
     guide_line GOLD,"P PUBLISHES. EARN MORE FOR A CLEAR GAP"
     guide_line GOLD,"AND A GOOD CALL. B OPENS THE NOTEBOOK."
     guide_line FOG,"TESTS AND PAPERS EACH COST AN ACTION."
@@ -1408,7 +1408,7 @@ guide_view:
     guide_line WHITE,"AND SAVE THE TANK IN 20 ACTIONS OR FEWER."
 .Lmanual_done:
     panel 15,288,292,29
-    txt 38,299,GOLD,"KESTREL   /   FLIGHT 09   /   1997   V1.2"
+    txt 38,299,GOLD,"KESTREL 09   /   V2.0   /   U  SOUND"
     pop r12
     ret
 
